@@ -155,9 +155,9 @@ abstract final class ServerCardSizes {
   /// meters stay readable on phones without truncation.
   static const row = 44.0;
   static const rowNarrow = 68.0;
-  static const tile = 92.0;
-  static const tileTouch = 94.0;
-  static const tileCompact = 56.0;
+  static const tile = 118.0;
+  static const tileTouch = 118.0;
+  static const tileCompact = 118.0;
 
   /// Full grid-tile height at [scaler]: keeps [tile] / [tileTouch] until the
   /// title row, value row, padding, gaps, and bottom strip outgrow it.
@@ -188,7 +188,7 @@ abstract final class ServerCardSizes {
     return math.max(tileCompact, 18.0 + math.max(action, titleH + valueH));
   }
 
-  static const gridColumn = 172.0;
+  static const gridColumn = 168.0;
   static const rowNarrowBreakpoint = 480.0;
   static const rowNetBreakpoint = 960.0;
 
