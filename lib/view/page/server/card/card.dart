@@ -91,7 +91,7 @@ class ServerCard extends StatelessWidget {
 
     final restRadius = switch (density) {
       ServerListDensity.rows => rowPosition.rowRadius,
-      ServerListDensity.grid => const BorderRadius.all(Radius.circular(11)),
+      ServerListDensity.grid => const BorderRadius.all(Radius.circular(20)),
       _ => CardX.borderRadius,
     };
 
