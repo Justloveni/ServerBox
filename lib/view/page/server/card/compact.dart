@@ -8,6 +8,7 @@ import 'package:server_box/data/model/server/server.dart';
 import 'package:server_box/data/provider/server/metric.dart';
 import 'package:server_box/data/provider/server/reading_fmt.dart';
 import 'package:server_box/data/provider/server/single.dart';
+import 'package:server_box/data/res/chart_palette.dart';
 import 'package:server_box/src/rust/api/bmc.dart';
 import 'package:server_box/view/page/server/card/name_hero.dart';
 import 'package:server_box/view/page/server/card/style.dart';
@@ -623,9 +624,6 @@ class ServerCardTile extends StatelessWidget {
 
   bool get _isBmcOff =>
       srv.conn == ServerConn.failed && bmcPower == PowerState.off;
-
-  Color get _dotColor =>
-      _isBmcOff ? StatePalette.idle : serverStateDot(srv, readings: readings);
 
   /// Card gradients, assigned by a stable hash of the server id so a host
   /// keeps its colour between launches and list reorders.
