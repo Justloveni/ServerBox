@@ -109,6 +109,18 @@ extension _Grid on _ServerPageState {
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (isMobile && openItem == null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+            child: Text(
+              libL10n.server,
+              style: const TextStyle(
+                fontSize: 34,
+                height: 1.15,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
         if (serverIds.isNotEmpty)
           ValBuilder(
             listenable: Stores.setting.serverOverview.listenable(),
@@ -354,7 +366,7 @@ extension _Grid on _ServerPageState {
       _ => UIs.columnWidth,
     },
     spacing: switch (density) {
-      ServerListDensity.grid => 7.0,
+      ServerListDensity.grid => 12.0,
       ServerListDensity.rows => 0.0,
       _ => MasonryList.kSpacing,
     },
