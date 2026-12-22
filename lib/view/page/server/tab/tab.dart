@@ -870,6 +870,8 @@ class _ServerPageState extends ConsumerState<ServerPage>
     List<StatusCardItem> filtered = const [],
   }) {
     return Scaffold(
+      // Surge policy-group grey behind the gradient cards.
+      backgroundColor: context.isDark ? null : const Color(0xFFF2F2F7),
       appBar: bare ? null : _buildTagBar(openItem, filtered),
       body: ServerTextScale(
         child: SafeArea(top: false, bottom: false, child: child),
