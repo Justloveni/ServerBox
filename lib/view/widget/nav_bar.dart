@@ -1,5 +1,3 @@
-import 'dart:ui' show lerpDouble;
-
 import 'package:fl_lib/fl_lib.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:server_box/view/widget/nav_rail.dart';
@@ -110,18 +108,26 @@ class AppNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final barTheme = NavigationBarTheme.of(context);
-    return Material(
-      // `NavigationBar`'s own defaults, so a theme that sets nothing sees no
-      // change.
-      color: barTheme.backgroundColor ?? scheme.surfaceContainer,
-      elevation: barTheme.elevation ?? 3,
-      shadowColor: barTheme.shadowColor ?? Colors.transparent,
-      surfaceTintColor: barTheme.surfaceTintColor ?? Colors.transparent,
+    // Floating capsule, Surge-style: inset from the edges, fully rounded,
+    // lifted off the page with a soft shadow, every label showing.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+      child: Material(
+        color:
+            barTheme.backgroundColor ??
+            (scheme.brightness == Brightness.dark
+                ? scheme.surfaceContainer
+                : Colors.white),
+        elevation: barTheme.elevation ?? 8,
+        shadowColor: Colors.black.withValues(alpha: 0.14),
+        surfaceTintColor: barTheme.surfaceTintColor ?? Colors.transparent,
+        borderRadius: BorderRadius.circular(34),
+        clipBehavior: Clip.antiAlias,
       // The home indicator's room kept under the keyboard too: `padding` gives
       // it back only as the keyboard's last stretch goes down, so the page
       // above, sized by the larger of the two, grew past its height and then
       // shrank back by it.
-      child: SafeArea(
+        child: SafeArea(
         top: false,
         maintainBottomViewPadding: true,
         child: SizedBox(
@@ -146,6 +152,7 @@ class AppNavBar extends StatelessWidget {
                 ),
             ],
           ),
+        ),
         ),
       ),
     );
@@ -250,19 +257,19 @@ class _NavBarTile extends StatelessWidget {
             pill,
             // Grown in rather than switched on, so the pill rises to make
             // room as the name arrives instead of jumping.
-            SizedBox(height: lerpDouble(0, NavBarMetrics.labelGap, on)),
+            const SizedBox(height: NavBarMetrics.labelGap),
             ClipRect(
               child: Align(
-                heightFactor: on,
+                heightFactor: 1,
                 child: Text(
                   item.label,
                   maxLines: 1,
                   softWrap: false,
                   overflow: TextOverflow.ellipsis,
                   style: labelStyle?.copyWith(
-                    color: labelStyle.color?.withValues(
-                      alpha: (labelStyle.color?.a ?? 1) * on,
-                    ),
+                    color: on > 0.5
+                        ? const Color(0xFF1470FA)
+                        : labelStyle.color,
                   ),
                 ),
               ),
