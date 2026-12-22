@@ -10,5 +10,4 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        sudo xcode-select -s /Applications/Xcode_27.2.app
         xcodebuild -version
