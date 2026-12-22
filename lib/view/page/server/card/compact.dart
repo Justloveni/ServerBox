@@ -2,12 +2,12 @@ import 'package:fl_lib/fl_lib.dart';
 import 'package:icons_plus/icons_plus.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:server_box/core/extension/context/locale.dart';
+import 'package:server_box/core/route/spi_route_query.dart';
 import 'package:server_box/data/model/app/scripts/cmd_types.dart';
 import 'package:server_box/data/model/server/server.dart';
 import 'package:server_box/data/provider/server/metric.dart';
 import 'package:server_box/data/provider/server/reading_fmt.dart';
 import 'package:server_box/data/provider/server/single.dart';
-import 'package:server_box/data/res/chart_palette.dart';
 import 'package:server_box/src/rust/api/bmc.dart';
 import 'package:server_box/view/page/server/card/name_hero.dart';
 import 'package:server_box/view/page/server/card/style.dart';
@@ -592,8 +592,9 @@ class ServerCardLine extends StatelessWidget {
   }
 }
 
-/// Readable status tile for `grid` density (headline + sparkline + 3
-/// independent bars).
+/// Surge-style gradient tile for `grid` density: a coloured card per host,
+/// mark top-left, state dot and latency top-right, name and address at the
+/// bottom-left — the policy-group card layout, carrying this server's data.
 class ServerCardTile extends StatelessWidget {
   const ServerCardTile({
     super.key,
@@ -623,9 +624,32 @@ class ServerCardTile extends StatelessWidget {
   bool get _isBmcOff =>
       srv.conn == ServerConn.failed && bmcPower == PowerState.off;
 
-  Color get _dotColor => _isBmcOff
-      ? StatePalette.idle
-      : serverStateDot(srv, readings: readings);
+  Color get _dotColor =>
+      _isBmcOff ? StatePalette.idle : serverStateDot(srv, readings: readings);
+
+  /// Card gradients, assigned by a stable hash of the server id so a host
+  /// keeps its colour between launches and list reorders.
+  static const _gradients = <(Color, Color)>[
+    (Color(0xFF12B06E), Color(0xFF96DC3C)),
+    (Color(0xFF10346E), Color(0xFF14AAC0)),
+    (Color(0xFF7846DC), Color(0xFF2890F0)),
+    (Color(0xFF10B4AA), Color(0xFF82D75A)),
+    (Color(0xFF823CE6), Color(0xFF32A0FA)),
+    (Color(0xFFF5781E), Color(0xFFFAAF46)),
+    (Color(0xFF1E505A), Color(0xFF468C8C)),
+    (Color(0xFFB03CD2), Color(0xFFF0607A)),
+  ];
+
+  (Color, Color) get _gradient {
+    if (srv.conn == ServerConn.failed || srv.conn == ServerConn.disconnected) {
+      return (const Color(0xFF54606E), const Color(0xFF8494A4));
+    }
+    var hash = 0;
+    for (final unit in srv.spi.id.codeUnits) {
+      hash = (hash * 31 + unit) & 0x7fffffff;
+    }
+    return _gradients[hash % _gradients.length];
+  }
 
   ServerMetric? _resolvedMetric() {
     final all = readings?.all;
@@ -638,102 +662,154 @@ class ServerCardTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final active = _resolvedMetric();
+    final collapsed = active == null;
+    final (c1, c2) = _gradient;
+    final latency = srv.latencyMs;
+    final topRight = latency != null
+        ? '$latency ms'
+        : active != null
+        ? active.value
+        : _tileWord;
+    final addr = SpiRouteQuery.displayAddrOf(srv.spi);
     final cpu = readings?.all.firstWhereOrNull(
       (m) => m.kind == ServerMetricKind.cpu,
     );
-    final mem = readings?.all.firstWhereOrNull(
-      (m) => m.kind == ServerMetricKind.mem,
-    );
-    final disk = readings?.all.firstWhereOrNull(
-      (m) => m.kind == ServerMetricKind.disk,
-    );
+    final subtitle = [
+      if (addr.isNotEmpty) addr,
+      if (cpu != null) 'CPU ${cpu.value}',
+    ].join(' · ');
+    final mark =
+        distIcon(srv.spi.id, size: 30) ??
+        const Icon(BoxIcons.bx_server, size: 30, color: Colors.white);
 
-    final isFail =
-        srv.conn == ServerConn.failed &&
-        !_isBmcOff &&
-        !srv.needsInteractiveAuth;
-    final hasAlert = readings?.all.any((m) => m.over) ?? false;
-    final collapsed = active == null;
-
-    final valueText = active?.value ?? _tileWord;
-    final valueColor = active == null
-        ? _tileWordColor
-        : (active.over ? StatePalette.warn : null);
-    final kindLabel = active != null ? shortMetricName(active.label) : '';
-
-    return StatusGridTileShell(
-      selected: selected,
-      compact: collapsed,
-      action: collapsed
-          ? ServerCardConnAction(
-              srv: srv,
-              selected: selected,
-              bmcPower: bmcPower,
-              bmcPowering: bmcPowering,
-              onBmcPowerOn: onBmcPowerOn,
-            )
-          : null,
-      dotColor: _dotColor,
-      borderColor: isFail
-          ? StatePalette.failed.withValues(alpha: 0.45)
-          : hasAlert || (srv.conn == ServerConn.failed && srv.needsInteractiveAuth)
-          ? StatePalette.warn.withValues(alpha: 0.45)
-          : null,
-      title: ServerNameHero(
-        id: srv.spi.id,
-        enabled: heroName,
-        child: StatusGridTileShell.defaultTitle(srv.spi.name),
-      ),
-      tagText: kindLabel,
-      valueText: valueText,
-      valueColor: valueColor,
-      valueCompact: collapsed,
-      sparkline:
-          active != null && MiniSparkline.hasDrawableSamples(active.samples, 12)
-          ? MiniSparkline(
-              samples: active.samples,
-              color: stale
-                  ? StatePalette.idle
-                  : active.over
-                  ? StatePalette.warn
-                  : ChartPalette.accent,
-              strokeWidth: 1.5,
-              maxSamples: 12,
-              ceiling: active.format == ReadingFmt.pct ? 100.0 : null,
-            )
-          : null,
-      bottom: Row(
-        children: [
-          Expanded(
-            child: MiniProgressBar(
-              value: cpu?.percent ?? 0,
-              height: 3.5,
-              color: ChartPalette.accent,
-              over: cpu?.over ?? false,
-              stale: stale,
-            ),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [c1, c2],
           ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: MiniProgressBar(
-              value: mem?.percent ?? 0,
-              height: 3.5,
-              color: ChartPalette.mem,
-              over: mem?.over ?? false,
-              stale: stale,
+          border: selected == true
+              ? Border.all(color: Colors.white, width: 2.5)
+              : null,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Stack(
+          children: [
+            // Soft translucent discs, as on the reference cards.
+            Positioned(
+              right: -46,
+              top: -58,
+              child: Container(
+                width: 150,
+                height: 150,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.14),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: MiniProgressBar(
-              value: disk?.percent ?? 0,
-              height: 3.5,
-              color: ChartPalette.diskRead,
-              over: disk?.over ?? false,
-              stale: stale,
+            Positioned(
+              left: -58,
+              bottom: -72,
+              child: Container(
+                width: 150,
+                height: 150,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.10),
+                ),
+              ),
             ),
-          ),
-        ],
+            ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: ServerCardSizes.tile,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(15, 13, 15, 13),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (selected case final sel?) ...[
+                          ServerCardCheck(selected: sel),
+                          const SizedBox(width: 6),
+                        ],
+                        mark,
+                        const Spacer(),
+                        if (collapsed)
+                          ServerCardConnAction(
+                            srv: srv,
+                            selected: selected,
+                            bmcPower: bmcPower,
+                            bmcPowering: bmcPowering,
+                            onBmcPowerOn: onBmcPowerOn,
+                          )
+                        else ...[
+                          Container(
+                            width: 8,
+                            height: 8,
+                            margin: const EdgeInsets.only(top: 5),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: stale
+                                  ? StatePalette.warn
+                                  : const Color(0xFF6EEB3C),
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            topRight,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              height: 1.2,
+                              color: Colors.white,
+                              fontFeatures: kTabularFigures,
+                            ),
+                            maxLines: 1,
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    ServerNameHero(
+                      id: srv.spi.id,
+                      enabled: heroName,
+                      child: Text(
+                        srv.spi.name,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          height: 1.15,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (subtitle.isNotEmpty)
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.25,
+                          color: Colors.white.withValues(alpha: 0.85),
+                          fontFeatures: kTabularFigures,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -747,12 +823,5 @@ class ServerCardTile extends StatelessWidget {
     ServerConn.loading => l10n.connecting,
     ServerConn.disconnected => libL10n.disconnected,
     _ => '—',
-  };
-
-  Color get _tileWordColor => switch (srv.conn) {
-    ServerConn.failed when _isBmcOff => StatePalette.idle,
-    ServerConn.failed =>
-      srv.needsInteractiveAuth ? StatePalette.warn : StatePalette.failed,
-    _ => Colors.grey,
   };
 }
