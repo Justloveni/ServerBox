@@ -334,8 +334,10 @@ abstract final class ServerDensityPref {
 
   static ServerListDensity of(String tag) {
     final name = Stores.setting.serverListDensity.fetch()[_key(tag)];
+    // Surge-style two-column gradient cards are the home layout; the other
+    // densities stay one tap away in the density menu.
     return ServerListDensity.values.firstWhereOrNull((e) => e.name == name) ??
-        ServerListDensity.auto;
+        ServerListDensity.grid;
   }
 
   static void put(String tag, ServerListDensity density) {
