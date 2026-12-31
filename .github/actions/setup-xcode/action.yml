@@ -10,5 +10,9 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        sudo xcode-select -s /Applications/Xcode_27.2.app
+        if [ -d /Applications/Xcode_27.2.app ]; then
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+        elif [ -d /Applications/Xcode_26.6.app ]; then
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+        fi
         xcodebuild -version
