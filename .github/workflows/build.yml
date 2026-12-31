@@ -21,6 +21,16 @@ on:
         required: false
         type: string
         default: ''
+      ios_runner:
+        description: 'macOS runner pool for iOS builds'
+        required: false
+        type: choice
+        default: 'macos-26-intel'
+        options:
+          - 'macos-26-intel'
+          - 'macos-26'
+          - 'xcode-27'
+          - 'macos-15-intel'
   push:
     tags:
       - "v*"
@@ -798,7 +808,7 @@ jobs:
     env:
       APP_NAME: ${{ needs.reproducibilityCheck.outputs.appName }}
       BUILD_NUMBER: ${{ needs.reproducibilityCheck.outputs.buildNumber }}
-    runs-on: macos-26
+    runs-on: ${{ inputs.ios_runner || 'macos-26-intel' }}
     timeout-minutes: 45
     # See `buildMacOS` — publication is one job, and it is the only one that
     # needs to write.
