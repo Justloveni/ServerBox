@@ -1,5 +1,8 @@
+import 'dart:async' show unawaited;
+
 import 'package:fl_lib/fl_lib.dart';
 import 'package:fl_lib/theme.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:server_box/core/extension/context/locale.dart';
@@ -269,15 +272,24 @@ final class SettingsList extends StatelessWidget {
     }
 
     final out = <Widget>[];
+    if (getIt.isRegistered<SettingStore>()) {
+      out.add(LiquidGlassSectionHeader(libL10n.theme, first: true));
+      out.add(const _AppearanceQuickCard());
+    }
     for (final (secIndex, sec) in sections.indexed) {
       if (sec.title case final groupTitle?) {
-        out.add(LiquidGlassSectionHeader(groupTitle, first: secIndex == 0));
-      } else if (secIndex > 0) {
+        out.add(
+          LiquidGlassSectionHeader(
+            groupTitle,
+            first: secIndex == 0 && !getIt.isRegistered<SettingStore>(),
+          ),
+        );
+      } else if (secIndex > 0 || getIt.isRegistered<SettingStore>()) {
         out.add(const SizedBox(height: 16));
       }
       out.add(
         LiquidGlassGroupedCard(
-          dividerIndent: 64,
+          dividerIndent: 66,
           children: [
             for (final node in sec.items)
               _buildLiquidGlassRow(context, node, p),
@@ -369,6 +381,257 @@ final class SettingsList extends StatelessWidget {
       };
 }
 
+final class _AppearanceQuickCard extends StatelessWidget {
+  const _AppearanceQuickCard();
+
+  void _setThemeMode(int mode) {
+    if (ThemePackages.activeTheme?.lockedMode != null) return;
+    unawaited(HapticFeedback.selectionClick());
+    Stores.setting.themeMode.put(mode);
+    if (Stores.setting.appThemePreset.fetch() == ThemePackages.customPreset) {
+      ThemePackages.saveCustomTheme();
+    }
+    unawaited(RNodes.app.notify());
+  }
+
+  void _setAccent(Color color) {
+    unawaited(HapticFeedback.selectionClick());
+    Stores.setting.useSystemPrimaryColor.put(false);
+    Stores.setting.appThemePaletteEnabled.put(false);
+    Stores.setting.colorSeed.put(color.toARGB32());
+    UIs.colorSeed = color;
+    UIs.primaryColor = color;
+    if (Stores.setting.appThemePreset.fetch() == ThemePackages.customPreset) {
+      ThemePackages.saveCustomTheme();
+    }
+    unawaited(RNodes.app.notify());
+  }
+
+  void _setMinimalHostList(bool minimal) {
+    unawaited(HapticFeedback.selectionClick());
+    Stores.setting.iosMinimalHostList.put(minimal);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    return LiquidGlassGroupedCard(
+      dividerIndent: 16,
+      children: [
+        ValBuilder(
+          listenable: Stores.setting.themeMode.listenable(),
+          builder: (mode) {
+            final locked = ThemePackages.activeTheme?.lockedMode;
+            final activeMode = locked?.index ?? mode;
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  LiquidGlassIconBadge(
+                    icon: Icons.dark_mode_rounded,
+                    color: p.accent,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      libL10n.themeMode,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: LiquidGlassTheme.rowTitleSize,
+                        fontWeight: FontWeight.w400,
+                        letterSpacing: -0.2,
+                        color: p.label,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _QuickSegmentedBar<int>(
+                    value: activeMode,
+                    disabled: locked != null,
+                    options: [
+                      (0, libL10n.auto),
+                      (1, libL10n.bright),
+                      (2, libL10n.dark),
+                    ],
+                    onSelected: _setThemeMode,
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+        ValBuilder(
+          listenable: Stores.setting.colorSeed.listenable(),
+          builder: (_) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  LiquidGlassIconBadge(
+                    icon: Icons.palette_rounded,
+                    color: p.accent,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        for (final preset in LiquidGlassAccentPreset.presets)
+                          Builder(
+                            builder: (context) {
+                              final selected =
+                                  LiquidGlassTheme.isAccentPresetSelected(
+                                    context,
+                                    preset.color,
+                                  );
+                              return GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => _setAccent(preset.color),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 160),
+                                  width: 26,
+                                  height: 26,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: preset.color,
+                                    border: Border.all(
+                                      color: selected
+                                          ? p.label
+                                          : Colors.transparent,
+                                      width: selected ? 2.0 : 0,
+                                    ),
+                                  ),
+                                  child: selected
+                                      ? Icon(
+                                          Icons.check_rounded,
+                                          size: 14,
+                                          color:
+                                              preset.color.computeLuminance() >
+                                                  0.56
+                                              ? Colors.black
+                                              : Colors.white,
+                                        )
+                                      : null,
+                                ),
+                              );
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+        ValBuilder(
+          listenable: Stores.setting.iosMinimalHostList.listenable(),
+          builder: (minimal) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  LiquidGlassIconBadge(
+                    icon: Icons.view_headline_rounded,
+                    color: p.secondaryLabel,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      l10n.iosMinimalHostList,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: LiquidGlassTheme.rowTitleSize,
+                        fontWeight: FontWeight.w400,
+                        letterSpacing: -0.2,
+                        color: p.label,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _QuickSegmentedBar<bool>(
+                    value: minimal,
+                    options: [
+                      (false, l10n.status),
+                      (true, libL10n.fold),
+                    ],
+                    onSelected: _setMinimalHostList,
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+final class _QuickSegmentedBar<T> extends StatelessWidget {
+  const _QuickSegmentedBar({
+    required this.value,
+    required this.options,
+    required this.onSelected,
+    this.disabled = false,
+  });
+
+  final T value;
+  final List<(T, String)> options;
+  final ValueChanged<T> onSelected;
+  final bool disabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    return Opacity(
+      opacity: disabled ? 0.45 : 1.0,
+      child: Container(
+        padding: const EdgeInsets.all(2.5),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          color: p.iconTileFill,
+          border: Border.all(color: p.iconTileBorder, width: 0.5),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (optVal, label) in options)
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: disabled ? null : () => onSelected(optVal),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(11.5),
+                    color: optVal == value ? p.accent : Colors.transparent,
+                  ),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.1,
+                      fontWeight:
+                          optVal == value ? FontWeight.w600 : FontWeight.w500,
+                      color: optVal == value ? p.onAccent : p.secondaryLabel,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _AdvancedModulesQuickCard extends StatelessWidget {
   const _AdvancedModulesQuickCard();
 
@@ -413,7 +676,7 @@ class _AdvancedModulesQuickCard extends StatelessWidget {
       builder: (enabledTabs) {
         final enabledSet = enabledTabs.toSet();
         return LiquidGlassGroupedCard(
-          dividerIndent: 64,
+          dividerIndent: 66,
           children: [
             for (final tab in AppTab.advancedModules)
               ConstrainedBox(

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
@@ -287,8 +288,8 @@ class _AmbientOrbPainter extends CustomPainter {
       oldDelegate.orbC != orbC;
 }
 
-/// Native iOS 26 glossy gradient squircle icon badge (default 34×34pt with
-/// 19.5pt crisp white glyph), matching Apple Settings & iOS 26 reference UI.
+/// Clean flat matte squircle icon badge (default 36×36pt with 19pt flat
+/// vector glyph) without heavy glossy glass bezels or drop shadows.
 class LiquidGlassIconBadge extends StatelessWidget {
   const LiquidGlassIconBadge({
     super.key,
@@ -307,13 +308,19 @@ class LiquidGlassIconBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final top = bottomColor != null
-        ? color
-        : Color.lerp(color, Colors.white, 0.18)!;
-    final bottom = bottomColor ?? Color.lerp(color, Colors.black, 0.14)!;
+    final p = LiquidGlassTheme.paletteOf(context);
     final radius = BorderRadius.circular(size * 0.28);
     final effectiveIconSize =
-        iconSize ?? (size * (LiquidGlassTheme.iconBadgeGlyphSize / LiquidGlassTheme.iconBadgeSize));
+        iconSize ??
+        (size *
+            (LiquidGlassTheme.iconBadgeGlyphSize /
+                LiquidGlassTheme.iconBadgeSize));
+    final fill = p.isDark
+        ? p.iconTileFill
+        : color.withValues(alpha: 0.12);
+    final border = p.isDark
+        ? p.iconTileBorder
+        : color.withValues(alpha: 0.14);
 
     return Container(
       width: size,
@@ -321,24 +328,10 @@ class LiquidGlassIconBadge extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         borderRadius: radius,
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [top, bottom],
-        ),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.20),
-          width: 0.5,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: bottom.withValues(alpha: 0.26),
-            blurRadius: 6,
-            offset: const Offset(0, 1.5),
-          ),
-        ],
+        color: fill,
+        border: Border.all(color: border, width: 0.5),
       ),
-      child: Icon(icon, size: effectiveIconSize, color: Colors.white),
+      child: Icon(icon, size: effectiveIconSize, color: color),
     );
   }
 }
@@ -404,8 +397,8 @@ class LiquidGlassCard extends StatelessWidget {
   }
 }
 
-/// Translucent smoked-crystal Liquid Glass pill or circular container for top
-/// bar controls (`<`, `+`, `•••`, status pill).
+/// Lightweight matte-smoked pill or circular container for top bar controls
+/// (`<`, `+`, `•••`, status pill) without heavy glass glare.
 class LiquidGlassCapsule extends StatelessWidget {
   const LiquidGlassCapsule({
     super.key,
@@ -428,31 +421,26 @@ class LiquidGlassCapsule extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = LiquidGlassTheme.paletteOf(context, forceDark: forceDark);
     final highContrast = LiquidGlassTheme.reducedTransparency(context);
+    final bg = highContrast
+        ? (p.isDark ? const Color(0xFF222328) : const Color(0xFFFFFFFF))
+        : p.ctrlTop;
     return Container(
       width: width,
       height: height,
       padding: padding,
       decoration: BoxDecoration(
         borderRadius: borderRadius,
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: highContrast
-              ? [
-                  p.isDark ? const Color(0xF5262629) : const Color(0xFAFFFFFF),
-                  p.isDark ? const Color(0xF51C1C1E) : const Color(0xFAF2F2F7),
-                ]
-              : [p.ctrlTop, p.ctrlBottom],
-        ),
-        border: Border.all(color: p.ctrlBorder, width: 0.7),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: p.isDark ? 0.36 : 0.08),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-            spreadRadius: -2,
-          ),
-        ],
+        color: bg,
+        border: Border.all(color: p.ctrlBorder, width: 0.5),
+        boxShadow: p.isDark
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x0A000000),
+                  blurRadius: 6,
+                  offset: Offset(0, 1.5),
+                ),
+              ],
       ),
       child: child,
     );
@@ -644,7 +632,7 @@ class LiquidGlassTagPill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 15),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(17),
-          color: selected ? p.blue : p.cardTop,
+          color: selected ? p.accent : p.cardTop,
           border: Border.all(
             color: selected ? Colors.transparent : p.cardBorder,
             width: 0.5,
@@ -658,7 +646,7 @@ class LiquidGlassTagPill extends StatelessWidget {
             fontSize: 13.5,
             height: 1.15,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            color: selected ? Colors.white : p.secondaryLabel,
+            color: selected ? p.onAccent : p.secondaryLabel,
           ),
         ),
       ),
@@ -666,7 +654,7 @@ class LiquidGlassTagPill extends StatelessWidget {
   }
 }
 
-/// Primary Apple iOS blue capsule CTA button.
+/// Primary theme-accent capsule CTA button.
 class LiquidGlassPrimaryButton extends StatelessWidget {
   const LiquidGlassPrimaryButton({
     super.key,
@@ -690,31 +678,23 @@ class LiquidGlassPrimaryButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 24),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
-          color: p.blue,
-          boxShadow: [
-            BoxShadow(
-              color: p.blue.withValues(alpha: 0.30),
-              blurRadius: 14,
-              offset: const Offset(0, 5),
-              spreadRadius: -2,
-            ),
-          ],
+          color: p.accent,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 20, color: Colors.white),
+              Icon(icon, size: 20, color: p.onAccent),
               const SizedBox(width: 7),
             ],
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
                 letterSpacing: -0.2,
-                color: Colors.white,
+                color: p.onAccent,
               ),
             ),
           ],
@@ -923,9 +903,40 @@ class _LiquidGlassTabIconPainter extends CustomPainter {
         canvas.drawPath(path, fill);
 
       case LiquidGlassTabIconKind.settings:
-        canvas.drawCircle(const Offset(5.8, 12.0), 2.35, fill);
-        canvas.drawCircle(const Offset(12.0, 12.0), 2.35, fill);
-        canvas.drawCircle(const Offset(18.2, 12.0), 2.35, fill);
+        canvas.saveLayer(const Rect.fromLTWH(0, 0, 24, 24), Paint());
+        const cx = 12.0;
+        const cy = 12.0;
+        const teeth = 8;
+        const outerR = 9.4;
+        const valleyR = 6.9;
+        final gear = Path();
+        for (var i = 0; i < teeth; i++) {
+          final base = (i * 2 * math.pi) / teeth - math.pi / 2;
+          final a0 = base - 0.17;
+          final a1 = base + 0.17;
+          final a2 = base + math.pi / teeth - 0.17;
+          final a3 = base + math.pi / teeth + 0.17;
+          final p0 = Offset(cx + outerR * math.cos(a0), cy + outerR * math.sin(a0));
+          final p1 = Offset(cx + outerR * math.cos(a1), cy + outerR * math.sin(a1));
+          final p2 = Offset(cx + valleyR * math.cos(a2), cy + valleyR * math.sin(a2));
+          final p3 = Offset(cx + valleyR * math.cos(a3), cy + valleyR * math.sin(a3));
+          if (i == 0) {
+            gear.moveTo(p0.dx, p0.dy);
+          } else {
+            gear.lineTo(p0.dx, p0.dy);
+          }
+          gear
+            ..lineTo(p1.dx, p1.dy)
+            ..lineTo(p2.dx, p2.dy)
+            ..lineTo(p3.dx, p3.dy);
+        }
+        gear.close();
+        canvas.drawPath(gear, fill);
+        final hole = Paint()
+          ..blendMode = BlendMode.clear
+          ..isAntiAlias = true;
+        canvas.drawCircle(const Offset(cx, cy), 3.1, hole);
+        canvas.restore();
     }
 
     canvas.restore();

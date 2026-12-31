@@ -64,6 +64,7 @@ ThemeData _theme({Color? seed, Brightness? brightness}) {
   final palette = brightness == Brightness.dark
       ? source.paletteDark
       : source.paletteLight;
+  final hasCustomPalette = palette != null && palette.isNotEmpty;
   final key = (
     source.seed,
     source.cardRadius,
@@ -71,7 +72,7 @@ ThemeData _theme({Color? seed, Brightness? brightness}) {
     source.buttonRadius,
     source.hasBackground,
     liquidGlass,
-    palette,
+    hasCustomPalette ? palette : null,
     source.components,
     AppFont.families.join('\x00'),
     seed?.toARGB32(),
@@ -82,6 +83,8 @@ ThemeData _theme({Color? seed, Brightness? brightness}) {
     buildAppTheme(source, seed: seed, brightness: brightness),
     enabled: liquidGlass,
     hasCustomBackground: source.hasBackground,
+    seed: seed ?? Color(source.seed),
+    hasCustomThemePalette: hasCustomPalette,
   );
   if (_themeCache.length >= _kThemeCacheLimit) {
     _themeCache.remove(_themeCache.keys.first);
@@ -135,6 +138,11 @@ class _MyAppState extends ConsumerState<MyApp> {
         ThemePackages.preview,
         Stores.setting.locale.listenable(),
         Stores.setting.iosLiquidGlass.listenable(),
+        Stores.setting.themeMode.listenable(),
+        Stores.setting.colorSeed.listenable(),
+        Stores.setting.useSystemPrimaryColor.listenable(),
+        Stores.setting.appThemePreset.listenable(),
+        Stores.setting.appThemePaletteEnabled.listenable(),
       ]),
       builder: (context, _) {
         if (!(ThemePackages.preview.value?.systemColor ??

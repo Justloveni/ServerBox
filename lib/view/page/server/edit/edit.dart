@@ -541,15 +541,15 @@ class _ServerEditPageState extends ConsumerState<ServerEditPage>
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     decoration: BoxDecoration(
-                      color: p.blue,
+                      color: p.accent,
                       borderRadius: BorderRadius.circular(19),
                     ),
                     child: Text(
                       libL10n.save,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                        color: p.onAccent,
                       ),
                     ),
                   ),

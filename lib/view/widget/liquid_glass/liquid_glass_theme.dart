@@ -103,24 +103,24 @@ final class LiquidGlassPalette {
     cardBottom: Color(0xFFFFFFFF),
     cardBorder: Color(0x0D000000),
     cardSpecular: Color(0x0F000000),
-    dockTop: Color(0xC2FFFFFF),
-    dockBottom: Color(0xB0F2F4F8),
-    dockBorder: Color(0x18000000),
+    dockTop: Color(0xC8FFFFFF),
+    dockBottom: Color(0xB8F2F4F8),
+    dockBorder: Color(0x16000000),
     dockSpecular: Color(0xFAFFFFFF),
-    dockBottomRim: Color(0x14000000),
-    dockShadow: Color(0x220F172A),
-    lensTop: Color(0x1F007AFF),
-    lensBottom: Color(0x12007AFF),
-    lensSpecular: Color(0xE0FFFFFF),
-    ctrlTop: Color(0xDBFFFFFF),
-    ctrlBottom: Color(0xCCFFFFFF),
-    ctrlBorder: Color(0x14000000),
-    fieldBg: Color(0x1F767680),
-    sheetBg: Color(0xF5F2F2F7),
-    hairline: Color(0x243C3C43),
+    dockBottomRim: Color(0x12000000),
+    dockShadow: Color(0x1E0F172A),
+    lensTop: Color(0x18007AFF),
+    lensBottom: Color(0x0E007AFF),
+    lensSpecular: Color(0xE6FFFFFF),
+    ctrlTop: Color(0xF0FFFFFF),
+    ctrlBottom: Color(0xE6F8F8FA),
+    ctrlBorder: Color(0x12000000),
+    fieldBg: Color(0xFFFFFFFF),
+    sheetBg: Color(0xF8F2F2F7),
+    hairline: Color(0x1F3C3C43),
     blue: Color(0xFF007AFF),
     green: Color(0xFF34C759),
-    orange: Color(0xFFFF9500),
+    orange: Color(0xFFFF8524),
     indigo: Color(0xFF5856D6),
     teal: Color(0xFF30B0C7),
     purple: Color(0xFFAF52DE),
@@ -142,59 +142,150 @@ final class LiquidGlassPalette {
     orbA: Color(0x00000000),
     orbB: Color(0x00000000),
     orbC: Color(0x00000000),
-    cardTop: Color(0xFF1C1C1E),
-    cardBottom: Color(0xFF1C1C1E),
-    cardBorder: Color(0x0EFFFFFF),
+    cardTop: Color(0xFF141418),
+    cardBottom: Color(0xFF141418),
+    cardBorder: Color(0x14FFFFFF),
     cardSpecular: Color(0x14FFFFFF),
-    dockTop: Color(0x942C2C32),
-    dockBottom: Color(0xB016161A),
-    dockBorder: Color(0x2BFFFFFF),
-    dockSpecular: Color(0x5CFFFFFF),
-    dockBottomRim: Color(0x26FFFFFF),
+    dockTop: Color(0x9E26262C),
+    dockBottom: Color(0xB8141418),
+    dockBorder: Color(0x26FFFFFF),
+    dockSpecular: Color(0x48FFFFFF),
+    dockBottomRim: Color(0x1EFFFFFF),
     dockShadow: Color(0xB8000000),
-    lensTop: Color(0x22FFFFFF),
-    lensBottom: Color(0x10FFFFFF),
-    lensSpecular: Color(0x38FFFFFF),
-    ctrlTop: Color(0xB3323238),
-    ctrlBottom: Color(0xBD1E1E22),
-    ctrlBorder: Color(0x26FFFFFF),
-    fieldBg: Color(0xFF1C1C1E),
-    sheetBg: Color(0xF51C1C1E),
-    hairline: Color(0x18FFFFFF),
+    lensTop: Color(0x14FFFFFF),
+    lensBottom: Color(0x08FFFFFF),
+    lensSpecular: Color(0x22FFFFFF),
+    ctrlTop: Color(0xFF1C1D22),
+    ctrlBottom: Color(0xFF18191E),
+    ctrlBorder: Color(0x16FFFFFF),
+    fieldBg: Color(0xFF141418),
+    sheetBg: Color(0xF8141418),
+    hairline: Color(0x16FFFFFF),
     blue: Color(0xFF0A84FF),
     green: Color(0xFF30D158),
-    orange: Color(0xFFFF9F0A),
+    orange: Color(0xFFFF8524),
     indigo: Color(0xFF5E5CE6),
     teal: Color(0xFF40C8E0),
     purple: Color(0xFFBF5AF2),
     red: Color(0xFFFF453A),
     gray: Color(0xFF8E8E93),
     label: Color(0xFFFFFFFF),
-    secondaryLabel: Color(0xFF8E8E93),
-    tertiaryLabel: Color(0xFF545458),
-    dockInactiveIcon: Color(0xF2FFFFFF),
-    dockInactiveLabel: Color(0xE6FFFFFF),
+    secondaryLabel: Color(0xFF8E919A),
+    tertiaryLabel: Color(0xFF555861),
+    dockInactiveIcon: Color(0xF0FFFFFF),
+    dockInactiveLabel: Color(0xE0FFFFFF),
   );
 
   /// Smoked crystal glass used for dark overlays (such as over SSH terminals).
   static const darkOverlay = dark;
+
+  /// Active theme accent color (follows user's Theme / Color Seed setting).
+  Color get accent => blue;
+
+  /// High-contrast foreground color painted on top of solid [accent] surfaces.
+  Color get onAccent =>
+      accent.computeLuminance() > 0.56 ? Colors.black : Colors.white;
+
+  /// Neutral matte surface for flat in-page icon squircles (zero heavy glass).
+  Color get iconTileFill =>
+      isDark ? const Color(0xFF1E1F25) : const Color(0xFFF0F1F5);
+
+  /// Whisper-thin border for flat matte icon squircles.
+  Color get iconTileBorder =>
+      isDark ? const Color(0x14FFFFFF) : const Color(0x0F000000);
+
+  /// Returns a copy tinted with the live [accentColor] and optional custom
+  /// theme surfaces when a user applies a custom Theme Package preset.
+  LiquidGlassPalette resolveWith({
+    required Color accentColor,
+    Color? canvasColor,
+    Color? cardColor,
+    Color? labelColor,
+    Color? secondaryLabelColor,
+  }) {
+    final effectiveCanvas = canvasColor ?? canvasSolid;
+    final effectiveCard = cardColor ?? cardTop;
+    return LiquidGlassPalette(
+      isDark: isDark,
+      canvasSolid: effectiveCanvas,
+      canvasTop: effectiveCanvas,
+      canvasMid: effectiveCanvas,
+      canvasBottom: effectiveCanvas,
+      orbA: orbA,
+      orbB: orbB,
+      orbC: orbC,
+      cardTop: effectiveCard,
+      cardBottom: effectiveCard,
+      cardBorder: cardBorder,
+      cardSpecular: cardSpecular,
+      dockTop: dockTop,
+      dockBottom: dockBottom,
+      dockBorder: dockBorder,
+      dockSpecular: dockSpecular,
+      dockBottomRim: dockBottomRim,
+      dockShadow: dockShadow,
+      lensTop: isDark ? lensTop : accentColor.withValues(alpha: 0.14),
+      lensBottom: isDark ? lensBottom : accentColor.withValues(alpha: 0.07),
+      lensSpecular: lensSpecular,
+      ctrlTop: ctrlTop,
+      ctrlBottom: ctrlBottom,
+      ctrlBorder: ctrlBorder,
+      fieldBg: cardColor ?? fieldBg,
+      sheetBg: sheetBg,
+      hairline: hairline,
+      blue: accentColor,
+      green: green,
+      orange: orange,
+      indigo: indigo,
+      teal: teal,
+      purple: purple,
+      red: red,
+      gray: gray,
+      label: labelColor ?? label,
+      secondaryLabel: secondaryLabelColor ?? secondaryLabel,
+      tertiaryLabel: tertiaryLabel,
+      dockInactiveIcon: dockInactiveIcon,
+      dockInactiveLabel: dockInactiveLabel,
+    );
+  }
+}
+
+/// Curated accent swatches offered in Appearance / Settings quick controls.
+final class LiquidGlassAccentPreset {
+  const LiquidGlassAccentPreset(this.nameZh, this.nameEn, this.color);
+
+  final String nameZh;
+  final String nameEn;
+  final Color color;
+
+  static const List<LiquidGlassAccentPreset> presets = [
+    LiquidGlassAccentPreset('苹果蓝', 'Blue', Color(0xFF0A84FF)),
+    LiquidGlassAccentPreset('琥珀橙', 'Amber', Color(0xFFFF8524)),
+    LiquidGlassAccentPreset('薄荷绿', 'Mint', Color(0xFF30D158)),
+    LiquidGlassAccentPreset('星云紫', 'Indigo', Color(0xFF7C6CFF)),
+    LiquidGlassAccentPreset('珊瑚红', 'Coral', Color(0xFFFF453A)),
+    LiquidGlassAccentPreset('钛银灰', 'Titanium', Color(0xFF8E95A3)),
+  ];
 }
 
 /// Global helpers for checking and applying the iOS 26 Liquid Glass theme.
 abstract final class LiquidGlassTheme {
-  static const double cardRadius = 24.0;
+  /// Upstream `fl_lib` stock `primaryColor` default (`0xFF8872DF`).
+  static const int defaultFlLibColorSeed = 4287106639;
+
+  static const double cardRadius = 22.0;
   static const double formCardRadius = 16.0;
-  static const double dockHeight = 64.0;
-  static const double dockRadius = 32.0;
-  static const double dockHorizontalMargin = 14.0;
+  static const double dockHeight = 62.0;
+  static const double dockRadius = 31.0;
+  static const double dockHorizontalMargin = 16.0;
   static const double dockBottomGap = 8.0;
 
-  /// Harmonious amplified icon & control metrics matching native iOS 26.
-  static const double iconBadgeSize = 34.0;
-  static const double iconBadgeGlyphSize = 19.5;
-  static const double topControlSize = 40.0;
-  static const double largeTitleSize = 34.0;
-  static const double rowTitleSize = 16.5;
+  /// Harmonious flat matte icon & control metrics matching native iOS 26.
+  static const double iconBadgeSize = 36.0;
+  static const double iconBadgeGlyphSize = 19.0;
+  static const double topControlSize = 38.0;
+  static const double largeTitleSize = 32.0;
+  static const double rowTitleSize = 16.0;
 
   /// Extra bottom scroll clearance reserved below content so scrollable pages
   /// flow cleanly behind the floating smoked-crystal tab pill.
@@ -213,61 +304,147 @@ abstract final class LiquidGlassTheme {
   /// Whether Liquid Glass chrome should render in [context].
   static bool isActive(BuildContext context) => settingEnabled;
 
+  static bool _hasPalette(Map<String, int>? palette) =>
+      palette != null && palette.isNotEmpty;
+
+  /// Whether a theme package with its own palette or background is active.
+  static bool hasCustomThemeActive({bool? dark}) {
+    if (!getIt.isRegistered<SettingStore>()) return false;
+    final source = AppThemeSource.current();
+    if (source.hasBackground) return true;
+    if (dark != null) {
+      return _hasPalette(dark ? source.paletteDark : source.paletteLight);
+    }
+    return _hasPalette(source.paletteDark) || _hasPalette(source.paletteLight);
+  }
+
+  /// Whether the quick accent swatch [presetColor] matches the active accent.
+  static bool isAccentPresetSelected(BuildContext context, Color presetColor) {
+    final isDark = context.isDark;
+    if (hasCustomThemeActive(dark: isDark)) {
+      return Theme.of(context).colorScheme.primary.toARGB32() ==
+          presetColor.toARGB32();
+    }
+    if (!getIt.isRegistered<SettingStore>()) {
+      return Theme.of(context).colorScheme.primary.toARGB32() ==
+          presetColor.toARGB32();
+    }
+    final stored = Stores.setting.colorSeed.fetch();
+    if (stored == defaultFlLibColorSeed) {
+      return presetColor.toARGB32() ==
+          LiquidGlassAccentPreset.presets.first.color.toARGB32();
+    }
+    return stored == presetColor.toARGB32();
+  }
+
   /// Whether the built-in iOS 26 canvas backdrop should paint behind
-  /// transparent Scaffolds (disabled when a custom theme background is
-  /// configured so the user's wallpaper shines through).
+  /// transparent Scaffolds (disabled when a custom theme background or custom
+  /// theme palette is active so the user's chosen theme renders cleanly).
   static bool shouldPaintAmbientBackdrop(BuildContext context) =>
-      isActive(context) && !AppThemeSource.current().hasBackground;
+      isActive(context) && !hasCustomThemeActive(dark: context.isDark);
 
   /// Whether reduced transparency / high contrast accessibility is requested.
   static bool reducedTransparency(BuildContext context) =>
       MediaQuery.highContrastOf(context);
 
+  static Color _resolveAccent(Color? seed, {required bool dark}) {
+    final fallback =
+        dark ? LiquidGlassPalette.dark.blue : LiquidGlassPalette.light.blue;
+    if (seed == null || seed.toARGB32() == defaultFlLibColorSeed) {
+      return fallback;
+    }
+    final hsl = HSLColor.fromColor(seed);
+    if (dark && hsl.lightness < 0.42) {
+      return hsl.withLightness(0.56).toColor();
+    }
+    if (!dark && hsl.lightness > 0.62) {
+      return hsl.withLightness(0.46).toColor();
+    }
+    return seed;
+  }
+
   static LiquidGlassPalette paletteOf(
     BuildContext context, {
     bool forceDark = false,
   }) {
-    if (forceDark) return LiquidGlassPalette.darkOverlay;
-    return context.isDark ? LiquidGlassPalette.dark : LiquidGlassPalette.light;
+    final theme = Theme.of(context);
+    final isDark = forceDark || context.isDark;
+    final base = isDark ? LiquidGlassPalette.dark : LiquidGlassPalette.light;
+    final primary = theme.colorScheme.primary;
+    final useCustomSurface =
+        !forceDark && hasCustomThemeActive(dark: isDark);
+    return base.resolveWith(
+      accentColor: primary,
+      canvasColor: useCustomSurface ? theme.colorScheme.surface : null,
+      cardColor: useCustomSurface
+          ? (theme.cardTheme.color ?? theme.colorScheme.surfaceContainerLow)
+          : null,
+      labelColor: useCustomSurface ? theme.colorScheme.onSurface : null,
+      secondaryLabelColor: useCustomSurface
+          ? theme.colorScheme.onSurfaceVariant
+          : null,
+    );
   }
 
-  /// Applies iOS 26 Liquid Glass surfaces, Apple iOS blue accent cohesion,
-  /// pure OLED dark / native light inset-grouped cards, and ripple-free touch
-  /// styling onto [base] while preserving fl_lib's swipe-back transitions.
+  /// Applies clean pure OLED dark / native light matte surfaces and ripple-free
+  /// iOS 26 polish onto [base] while honoring the user's selected color seed,
+  /// ThemeMode, custom Theme Packages, and custom backgrounds.
   static ThemeData applyTheme(
     ThemeData base, {
     required bool enabled,
     required bool hasCustomBackground,
+    Color? seed,
+    bool hasCustomThemePalette = false,
   }) {
     if (!enabled) return base;
     final dark = base.brightness == Brightness.dark;
     final p = dark ? LiquidGlassPalette.dark : LiquidGlassPalette.light;
     final cs = base.colorScheme;
-    final scheme = cs.copyWith(
-      primary: p.blue,
-      onPrimary: Colors.white,
-      primaryContainer: p.blue.withValues(alpha: dark ? 0.22 : 0.14),
-      onPrimaryContainer: p.blue,
-      secondary: p.indigo,
-      onSecondary: Colors.white,
-      secondaryContainer: p.indigo.withValues(alpha: dark ? 0.22 : 0.14),
-      onSecondaryContainer: p.indigo,
-      tertiary: p.teal,
-      onTertiary: Colors.white,
-      error: p.red,
-      onError: Colors.white,
-      surface: p.canvasSolid,
-      surfaceContainerLowest: dark ? const Color(0xFF0E0E10) : Colors.white,
-      surfaceContainerLow: p.cardBottom,
-      surfaceContainer: p.cardTop,
-      surfaceContainerHigh: dark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA),
-      surfaceContainerHighest: dark ? const Color(0xFF3A3A3C) : const Color(0xFFE5E5EA),
-      outlineVariant: p.hairline,
-    );
+
+    // Respect Theme Package palettes completely; otherwise keep clean OLED/Light
+    // matte surfaces while honoring any custom color seed picked by the user.
+    final accent = hasCustomThemePalette
+        ? cs.primary
+        : _resolveAccent(seed, dark: dark);
+    final onAccent =
+        accent.computeLuminance() > 0.56 ? Colors.black : Colors.white;
+
+    final scheme = hasCustomThemePalette
+        ? cs
+        : cs.copyWith(
+            primary: accent,
+            onPrimary: onAccent,
+            primaryContainer: accent.withValues(alpha: dark ? 0.22 : 0.14),
+            onPrimaryContainer: accent,
+            error: p.red,
+            onError: Colors.white,
+            surface: p.canvasSolid,
+            surfaceContainerLowest:
+                dark ? const Color(0xFF0A0A0D) : Colors.white,
+            surfaceContainerLow: p.cardBottom,
+            surfaceContainer: p.cardTop,
+            surfaceContainerHigh:
+                dark ? const Color(0xFF1F2026) : const Color(0xFFE8E8ED),
+            surfaceContainerHighest:
+                dark ? const Color(0xFF2C2D35) : const Color(0xFFE2E2E8),
+            outlineVariant: p.hairline,
+          );
+
+    final effectiveCardColor = hasCustomThemePalette
+        ? (base.cardTheme.color ?? scheme.surfaceContainerLow)
+        : p.cardTop;
+    final effectiveCanvas = hasCustomBackground
+        ? Colors.transparent
+        : (hasCustomThemePalette ? base.scaffoldBackgroundColor : p.canvasSolid);
 
     final cardShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(formCardRadius),
-      side: BorderSide(color: p.cardBorder, width: 0.5),
+      side: BorderSide(
+        color: hasCustomThemePalette
+            ? scheme.outlineVariant.withValues(alpha: 0.45)
+            : p.cardBorder,
+        width: 0.5,
+      ),
     );
     final tileShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(14),
@@ -275,23 +452,21 @@ abstract final class LiquidGlassTheme {
 
     return base.copyWith(
       colorScheme: scheme,
-      primaryColor: p.blue,
-      scaffoldBackgroundColor: hasCustomBackground
-          ? Colors.transparent
-          : p.canvasSolid,
+      primaryColor: scheme.primary,
+      scaffoldBackgroundColor: effectiveCanvas,
       splashFactory: NoSplash.splashFactory,
       splashColor: Colors.transparent,
       highlightColor: (dark ? Colors.white : Colors.black).withValues(
         alpha: 0.05,
       ),
       cardTheme: base.cardTheme.copyWith(
-        color: p.cardTop,
+        color: effectiveCardColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: cardShape,
       ),
       dividerTheme: DividerThemeData(
-        color: p.hairline,
+        color: hasCustomThemePalette ? scheme.outlineVariant : p.hairline,
         thickness: 0.5,
         space: 0.5,
       ),
@@ -303,7 +478,8 @@ abstract final class LiquidGlassTheme {
       ),
       listTileTheme: base.listTileTheme.copyWith(shape: tileShape),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: p.sheetBg,
+        backgroundColor:
+            hasCustomThemePalette ? scheme.surfaceContainer : p.sheetBg,
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -313,8 +489,8 @@ abstract final class LiquidGlassTheme {
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
         thumbColor: const WidgetStatePropertyAll(Colors.white),
         trackColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return p.green;
-          return dark ? const Color(0xFF39393D) : const Color(0xFFE5E5EA);
+          if (states.contains(WidgetState.selected)) return scheme.primary;
+          return dark ? const Color(0xFF32333A) : const Color(0xFFE5E5EA);
         }),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),

@@ -231,12 +231,11 @@ class ServerListEmpty extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const LiquidGlassIconBadge(
+            LiquidGlassIconBadge(
               icon: BoxIcons.bx_server,
-              color: Color(0xFF4E8EFF),
-              bottomColor: Color(0xFF2563EB),
-              size: 62,
-              iconSize: 33,
+              color: p.accent,
+              size: 58,
+              iconSize: 30,
             ),
             const SizedBox(height: 16),
             Text(

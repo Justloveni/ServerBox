@@ -944,21 +944,25 @@ extension _Widgets on _FileBrowserPageState {
       final Widget leadingWidget;
       if (liquidGlass) {
         final p = LiquidGlassTheme.paletteOf(context);
-        final tint = entry.isDir ? p.blue : p.indigo;
+        final glyphColor = entry.isDir ? p.accent : p.secondaryLabel;
         leadingWidget = Container(
-          width: 34,
-          height: 34,
+          width: 36,
+          height: 36,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
-            color: tint.withValues(alpha: p.isDark ? 0.20 : 0.12),
+            color: p.isDark
+                ? p.iconTileFill
+                : glyphColor.withValues(alpha: 0.10),
             border: Border.all(
-              color: tint.withValues(alpha: p.isDark ? 0.28 : 0.18),
-              width: 0.7,
+              color: p.isDark
+                  ? p.iconTileBorder
+                  : glyphColor.withValues(alpha: 0.14),
+              width: 0.5,
             ),
           ),
           child: IconTheme.merge(
-            data: IconThemeData(size: 19, color: tint),
+            data: IconThemeData(size: 19, color: glyphColor),
             child: icon,
           ),
         );

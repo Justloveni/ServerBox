@@ -111,10 +111,12 @@ extension _Grid on _ServerPageState {
     final showUptimerErr =
         openItem == null && uptimer.signedIn && uptimer.error != null;
 
+    final suppressStrip =
+        LiquidGlassTheme.isActive(context) && !_opensInPlace(context);
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (serverIds.isNotEmpty)
+        if (serverIds.isNotEmpty && !suppressStrip)
           ValBuilder(
             listenable: Stores.setting.serverOverview.listenable(),
             builder: (shown) => shown

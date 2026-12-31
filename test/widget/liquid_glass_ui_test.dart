@@ -7,6 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:server_box/core/extension/context/locale.dart' as app_locale;
+import 'package:server_box/data/model/app/scripts/cmd_types.dart';
 import 'package:server_box/data/model/app/tab.dart';
 import 'package:server_box/data/model/server/server.dart';
 import 'package:server_box/data/provider/app/session_requests.dart';
@@ -198,10 +199,12 @@ void main() {
     addTearDown(container.dispose);
 
     final spi = seedSshServer(id: 'srv-lg', name: 'Tokyo Edge', host: '10.2.3.4');
+    final status = InitStatus.status;
+    status.more[StatusCmdType.uptime] = '123 days, 11:22';
     final srv = ServerState(
       spi: spi,
       conn: ServerConn.finished,
-      status: InitStatus.status,
+      status: status,
     );
     const cpu = ServerMetric(
       kind: ServerMetricKind.cpu,
@@ -241,6 +244,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Tokyo Edge'), findsOneWidget);
+    expect(find.text('root@10.2.3.4:22 · 123d'), findsOneWidget);
+    expect(find.textContaining('123 days'), findsNothing);
     expect(find.text('28%'), findsOneWidget);
     expect(find.text('54%'), findsOneWidget);
     expect(find.byIcon(Icons.terminal_rounded), findsOneWidget);
@@ -290,6 +295,15 @@ void main() {
     expect(find.byType(LiquidGlassIconBadge), findsWidgets);
     expect(find.text('Advanced modules'), findsOneWidget);
 
+    // Quick Appearance controls work directly from Settings root.
+    await tester.tap(find.text('Dark'));
+    await tester.pump();
+    expect(Stores.setting.themeMode.fetch(), 2);
+
+    await tester.tap(find.text('Bright'));
+    await tester.pump();
+    expect(Stores.setting.themeMode.fetch(), 1);
+
     final firstSwitch = find.byType(Switch).first;
     await tester.ensureVisible(firstSwitch);
     await tester.tap(firstSwitch);
@@ -298,24 +312,89 @@ void main() {
     expect(Stores.setting.homeTabs.fetch(), contains(AppTab.agent));
   });
 
-  testWidgets('LiquidGlassTheme.applyTheme overrides pink seed with Apple iOS Blue', (
+  testWidgets('AppNavBar suppresses tab count badge in Liquid Glass dock to prevent icon overlap', (
     tester,
   ) async {
-    final pinkBase = ThemeData(
+    await tester.pumpWidget(
+      wrap(
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: AppNavBar(
+            items: [
+              NavRailItem(
+                icon: const LiquidGlassTabIcon(kind: LiquidGlassTabIconKind.hosts),
+                selectedIcon: const LiquidGlassTabIcon(kind: LiquidGlassTabIconKind.hosts),
+                label: 'Hosts',
+                badge: (_) => const Text('1/1'),
+              ),
+            ],
+            selectedIndex: 0,
+            onSelected: (_) {},
+          ),
+        ),
+        brightness: Brightness.dark,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hosts'), findsOneWidget);
+    expect(find.text('1/1'), findsNothing);
+  });
+
+  testWidgets('LiquidGlassTheme.applyTheme honors custom color seeds and Theme Package palettes', (
+    tester,
+  ) async {
+    const amber = Color(0xFFFF8524);
+    final amberBase = ThemeData(
       brightness: Brightness.dark,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xFFFF80AB),
+        seedColor: amber,
         brightness: Brightness.dark,
       ),
       useMaterial3: true,
     );
-    final applied = LiquidGlassTheme.applyTheme(
-      pinkBase,
+    final appliedAmber = LiquidGlassTheme.applyTheme(
+      amberBase,
       enabled: true,
       hasCustomBackground: false,
+      seed: amber,
     );
-    expect(applied.colorScheme.primary, LiquidGlassPalette.dark.blue);
-    expect(applied.colorScheme.onPrimary, Colors.white);
+    expect(appliedAmber.colorScheme.primary, amber);
+
+    // Default fl_lib stock seed resolves cleanly to Apple iOS Blue.
+    final stockBase = ThemeData(brightness: Brightness.dark, useMaterial3: true);
+    final appliedDefault = LiquidGlassTheme.applyTheme(
+      stockBase,
+      enabled: true,
+      hasCustomBackground: false,
+      seed: const Color(LiquidGlassTheme.defaultFlLibColorSeed),
+    );
+    expect(appliedDefault.colorScheme.primary, LiquidGlassPalette.dark.blue);
+
+    // Custom Theme Package palettes keep their own primary & surface intact.
+    final customPresetBase = ThemeData(
+      brightness: Brightness.dark,
+      scaffoldBackgroundColor: const Color(0xFF1A1B26),
+      colorScheme: const ColorScheme.dark(
+        primary: Color(0xFF7AA2F7),
+        surface: Color(0xFF1A1B26),
+      ),
+      useMaterial3: true,
+    );
+    final appliedPreset = LiquidGlassTheme.applyTheme(
+      customPresetBase,
+      enabled: true,
+      hasCustomBackground: false,
+      hasCustomThemePalette: true,
+    );
+    expect(appliedPreset.colorScheme.primary, const Color(0xFF7AA2F7));
+    expect(appliedPreset.scaffoldBackgroundColor, const Color(0xFF1A1B26));
+
+    // Default ThemePackage ships empty `{}` palette maps; it must not disable
+    // the clean OLED/Light matte theme.
+    expect(LiquidGlassTheme.hasCustomThemeActive(), isFalse);
+    expect(LiquidGlassTheme.hasCustomThemeActive(dark: true), isFalse);
+    expect(LiquidGlassTheme.hasCustomThemeActive(dark: false), isFalse);
   });
 
   testWidgets('ServerListEmpty renders translucent LiquidGlassCard without opaque EmptyPane', (
@@ -346,13 +425,32 @@ void main() {
     expect(manualTapped, isTrue);
   });
 
-  testWidgets('LiquidGlassHostsHeader renders Large Hosts title, search pill, and tag filter pills', (
+  testWidgets('LiquidGlassHostsHeader renders Large Hosts title, search pill, and tag pills only when needed', (
     tester,
   ) async {
     final search = InlineSearchController();
     addTearDown(search.dispose);
     var selectedTag = '';
 
+    // No tags => hides redundant All-only pill row.
+    await tester.pumpWidget(
+      wrap(
+        LiquidGlassHostsHeader(
+          search: search,
+          tags: const [],
+          currentTag: selectedTag,
+          onSelectTag: (t) => selectedTag = t,
+          onManageTags: () {},
+        ),
+        brightness: Brightness.dark,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Hosts'), findsOneWidget);
+    expect(find.byType(LiquidGlassSearchPill), findsOneWidget);
+    expect(find.byType(LiquidGlassTagPill), findsNothing);
+
+    // With tags => renders All + custom tag pills.
     await tester.pumpWidget(
       wrap(
         LiquidGlassHostsHeader(
@@ -367,8 +465,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Hosts'), findsOneWidget);
-    expect(find.byType(LiquidGlassSearchPill), findsOneWidget);
     expect(find.byType(LiquidGlassTagPill), findsNWidgets(3));
 
     await tester.enterText(find.byType(TextField), 'tokyo');
@@ -378,27 +474,35 @@ void main() {
     expect(selectedTag, 'Prod');
   });
 
-  testWidgets('LiquidGlassTheme uses OLED black canvas, #1C1C1E cards, and 16pt form CardTheme', (
+  testWidgets('LiquidGlassTheme uses pure OLED/Light backgrounds, matte #141418 cards, and 62pt wide dock', (
     tester,
   ) async {
     final darkBase = ThemeData(brightness: Brightness.dark, useMaterial3: true);
-    final applied = LiquidGlassTheme.applyTheme(
+    final appliedDark = LiquidGlassTheme.applyTheme(
       darkBase,
+      enabled: true,
+      hasCustomBackground: false,
+    );
+    final lightBase = ThemeData(brightness: Brightness.light, useMaterial3: true);
+    final appliedLight = LiquidGlassTheme.applyTheme(
+      lightBase,
       enabled: true,
       hasCustomBackground: false,
     );
 
     expect(LiquidGlassPalette.dark.canvasSolid, const Color(0xFF000000));
-    expect(LiquidGlassPalette.dark.cardTop, const Color(0xFF1C1C1E));
-    expect(applied.scaffoldBackgroundColor, const Color(0xFF000000));
-    expect(applied.cardTheme.color, const Color(0xFF1C1C1E));
-    final shape = applied.cardTheme.shape! as RoundedRectangleBorder;
+    expect(LiquidGlassPalette.dark.cardTop, const Color(0xFF141418));
+    expect(appliedDark.scaffoldBackgroundColor, const Color(0xFF000000));
+    expect(appliedDark.cardTheme.color, const Color(0xFF141418));
+    expect(appliedLight.scaffoldBackgroundColor, const Color(0xFFF2F2F7));
+    expect(appliedLight.cardTheme.color, const Color(0xFFFFFFFF));
+    final shape = appliedDark.cardTheme.shape! as RoundedRectangleBorder;
     expect(
       shape.borderRadius,
       BorderRadius.circular(LiquidGlassTheme.formCardRadius),
     );
-    expect(LiquidGlassTheme.cardRadius, 24.0);
-    expect(LiquidGlassTheme.dockHeight, 64.0);
+    expect(LiquidGlassTheme.cardRadius, 22.0);
+    expect(LiquidGlassTheme.dockHeight, 62.0);
   });
 
   testWidgets('LiquidGlassTabIcon renders all 4 preview glyphs at 26pt size', (

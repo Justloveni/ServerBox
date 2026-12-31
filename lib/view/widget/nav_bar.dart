@@ -231,11 +231,11 @@ class AppNavBar extends StatelessWidget {
         child: Center(
           heightFactor: 1,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
+            constraints: const BoxConstraints(maxWidth: 460),
             child: LiquidGlassSurface(
               height: barHeight,
               borderRadius: BorderRadius.circular(barHeight / 2),
-              blurSigma: 30,
+              blurSigma: 28,
               forceDark: darkOverlay,
               padding: const EdgeInsets.all(4.5),
               child: LayoutBuilder(
@@ -478,9 +478,9 @@ class _LiquidGlassNavTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final item = slot.item;
     final selected = slot.selected;
-    final iconFg = selected ? palette.blue : palette.dockInactiveIcon;
-    final labelFg = selected ? palette.blue : palette.dockInactiveLabel;
-    final corner = item.badge?.call(1) ?? (selected ? item.mark?.call(1) : null);
+    final iconFg = selected ? palette.accent : palette.dockInactiveIcon;
+    final labelFg = selected ? palette.accent : palette.dockInactiveLabel;
+    final corner = selected ? item.mark?.call(1) : null;
 
     Widget content = Semantics(
       selected: selected,

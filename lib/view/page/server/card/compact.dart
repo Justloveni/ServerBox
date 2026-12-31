@@ -419,15 +419,16 @@ class ServerCardLine extends StatelessWidget {
   }
 
   String? _safeDisplayAddr() {
+    try {
+      final addr = SpiRouteQuery.displayAddrOf(srv.spi).trim();
+      if (addr.isNotEmpty && addr != srv.spi.name) return addr;
+    } catch (_) {
+      // Fallback below when route lookup isn't available in lightweight tests.
+    }
     if (srv.listLine case final line? when line.trim().isNotEmpty) {
       return line.trim();
     }
-    try {
-      final addr = SpiRouteQuery.displayAddrOf(srv.spi).trim();
-      return addr.isEmpty ? null : addr;
-    } catch (_) {
-      return null;
-    }
+    return null;
   }
 
   Widget _buildLiquidGlassNarrow(
@@ -444,7 +445,8 @@ class ServerCardLine extends StatelessWidget {
       final online = srv.conn == ServerConn.finished && stale == null;
       final dotColor = online ? p.green : _dotColor;
       final addr = _safeDisplayAddr();
-      final statusSuffix = word.isEmpty ? null : word;
+      final statusSuffix =
+          word.isEmpty || (addr != null && addr == word) ? null : word;
       final subtitleParts = <String>[?addr, ?statusSuffix];
       final subtitle = subtitleParts.join(' · ');
       final showQuickSsh =
@@ -455,11 +457,11 @@ class ServerCardLine extends StatelessWidget {
           ServerCapabilities.ofSpi(srv.spi, granted: srv.agentAccess).shell;
       final showMeters = !minimal && focus != null;
 
-      final (badgeTop, badgeBottom) = online
-          ? const (Color(0xFF4E8EFF), Color(0xFF2563EB))
+      final badgeColor = online
+          ? p.accent
           : srv.conn == ServerConn.failed
-          ? const (Color(0xFF6E7687), Color(0xFF484E5C))
-          : const (Color(0xFF8B7BFF), Color(0xFF5B46E6));
+          ? p.gray
+          : p.secondaryLabel;
 
       return Column(
         mainAxisSize: MainAxisSize.min,
@@ -467,7 +469,7 @@ class ServerCardLine extends StatelessWidget {
         children: [
           if (!rowPosition.isFirst)
             Padding(
-              padding: const EdgeInsets.only(left: 64),
+              padding: const EdgeInsets.only(left: 66),
               child: Divider(
                 height: 0.5,
                 thickness: 0.5,
@@ -475,12 +477,7 @@ class ServerCardLine extends StatelessWidget {
               ),
             ),
           Padding(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              showMeters ? 13 : 13,
-              14,
-              showMeters ? 13 : 13,
-            ),
+            padding: const EdgeInsets.fromLTRB(16, 13, 14, 13),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -491,8 +488,7 @@ class ServerCardLine extends StatelessWidget {
                       ServerCardCheck(selected: sel),
                     LiquidGlassIconBadge(
                       icon: BoxIcons.bx_server,
-                      color: badgeTop,
-                      bottomColor: badgeBottom,
+                      color: badgeColor,
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -1071,12 +1067,16 @@ class _LiquidGlassQuickSshButton extends ConsumerWidget {
             ref.read(terminalRequestsProvider.notifier).add(spi);
             ref.read(homeTabRequestProvider.notifier).go(AppTab.ssh);
           },
-          child: LiquidGlassCapsule(
-            width: 38,
-            height: 38,
-            child: Center(
-              child: Icon(Icons.terminal_rounded, size: 20, color: p.blue),
+          child: Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: p.iconTileFill,
+              border: Border.all(color: p.iconTileBorder, width: 0.5),
             ),
+            child: Icon(Icons.terminal_rounded, size: 19, color: p.accent),
           ),
         ),
       ),

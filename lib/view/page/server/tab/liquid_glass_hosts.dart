@@ -191,36 +191,38 @@ class LiquidGlassHostsHeader extends StatelessWidget {
             onChanged: (v) => search.value = v.isEmpty ? null : v,
             onClear: search.end,
           ),
-          const SizedBox(height: 12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            child: Row(
-              children: [
-                LiquidGlassTagPill(
-                  label: libL10n.all,
-                  selected: allSelected,
-                  onTap: () {
-                    unawaited(HapticFeedback.selectionClick());
-                    onSelectTag(TagSwitcher.kDefaultTag);
-                  },
-                  onLongPress: onManageTags,
-                ),
-                for (final tag in tags) ...[
-                  const SizedBox(width: 8),
+          if (tags.isNotEmpty || !allSelected) ...[
+            const SizedBox(height: 12),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              child: Row(
+                children: [
                   LiquidGlassTagPill(
-                    label: tag,
-                    selected: currentTag == tag,
+                    label: libL10n.all,
+                    selected: allSelected,
                     onTap: () {
                       unawaited(HapticFeedback.selectionClick());
-                      onSelectTag(tag);
+                      onSelectTag(TagSwitcher.kDefaultTag);
                     },
                     onLongPress: onManageTags,
                   ),
+                  for (final tag in tags) ...[
+                    const SizedBox(width: 8),
+                    LiquidGlassTagPill(
+                      label: tag,
+                      selected: currentTag == tag,
+                      onTap: () {
+                        unawaited(HapticFeedback.selectionClick());
+                        onSelectTag(tag);
+                      },
+                      onLongPress: onManageTags,
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

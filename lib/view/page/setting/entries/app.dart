@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:fl_lib/fl_lib.dart';
 import 'package:fl_lib/theme.dart';
 import 'package:flutter/foundation.dart' show kReleaseMode;
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:icons_plus/icons_plus.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:server_box/core/chan.dart';
@@ -19,6 +20,7 @@ import 'package:server_box/view/page/setting/platform/platform_pub.dart';
 import 'package:server_box/view/page/setting/tiles.dart';
 import 'package:server_box/view/widget/crash_report_sheet.dart';
 import 'package:server_box/view/widget/diagnostics_level_picker.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 
 extension AppSettingEntries on AppSettingsHost {
   void _showInvalidSheet() {
@@ -91,6 +93,11 @@ extension AppSettingEntries on AppSettingsHost {
           keywords: 'minimal compact host list cpu ram bars',
         ),
         ...appearance.themeRows().map(row),
+        SettingsRow(
+          libL10n.primaryColorSeed,
+          () => const _AppearanceAccentSwatchTile(),
+          keywords: 'accent theme color blue amber mint indigo coral titanium',
+        ),
         if (isMobile)
           SettingsRow(
             l10n.appIcon,
@@ -532,6 +539,87 @@ final class _BgRunPermissionTileState extends State<_BgRunPermissionTile>
           ],
         );
       },
+    );
+  }
+}
+
+final class _AppearanceAccentSwatchTile extends StatelessWidget {
+  const _AppearanceAccentSwatchTile();
+
+  void _applyAccent(Color color) {
+    unawaited(HapticFeedback.selectionClick());
+    Stores.setting.useSystemPrimaryColor.put(false);
+    Stores.setting.appThemePaletteEnabled.put(false);
+    Stores.setting.colorSeed.put(color.toARGB32());
+    UIs.colorSeed = color;
+    UIs.primaryColor = color;
+    if (Stores.setting.appThemePreset.fetch() == ThemePackages.customPreset) {
+      ThemePackages.saveCustomTheme();
+    }
+    unawaited(RNodes.app.notify());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValBuilder(
+      listenable: Stores.setting.colorSeed.listenable(),
+      builder: (_) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (final preset in LiquidGlassAccentPreset.presets)
+                _AccentDotButton(
+                  color: preset.color,
+                  selected: LiquidGlassTheme.isAccentPresetSelected(
+                    context,
+                    preset.color,
+                  ),
+                  onTap: () => _applyAccent(preset.color),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+final class _AccentDotButton extends StatelessWidget {
+  const _AccentDotButton({
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = color.computeLuminance() > 0.56 ? Colors.black : Colors.white;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        width: 30,
+        height: 30,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: color,
+          border: Border.all(
+            color: selected
+                ? Theme.of(context).colorScheme.onSurface
+                : Colors.transparent,
+            width: selected ? 2.0 : 0,
+          ),
+        ),
+        child: selected ? Icon(Icons.check_rounded, size: 16, color: fg) : null,
+      ),
     );
   }
 }

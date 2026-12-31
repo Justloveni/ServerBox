@@ -1113,30 +1113,24 @@ class _PickPage extends ConsumerWidget {
           )
         else
           LiquidGlassGroupedCard(
-            dividerIndent: 64,
+            dividerIndent: 66,
             children: [
               if (needle.isEmpty)
                 _LiquidGlassFileTargetTile(
-                  leading: const LiquidGlassIconBadge(
-                    icon: Icons.folder_rounded,
-                    color: Color(0xFFF8CA45),
-                    bottomColor: Color(0xFFE39B16),
+                  leading: LiquidGlassIconBadge(
+                    icon: Icons.smartphone_rounded,
+                    color: p.orange,
                   ),
                   title: libL10n.device,
                   subtitle: Paths.file,
                   onTap: onLocal,
                 ),
-              for (final (idx, spi) in found.indexed)
+              for (final spi in found)
                 _LiquidGlassFileTargetTile(
                   key: ValueKey(spi.id),
                   leading: LiquidGlassIconBadge(
                     icon: Icons.folder_rounded,
-                    color: idx.isEven
-                        ? const Color(0xFF4BB8FF)
-                        : const Color(0xFF4E8EFF),
-                    bottomColor: idx.isEven
-                        ? const Color(0xFF1985E6)
-                        : const Color(0xFF2563EB),
+                    color: p.accent,
                   ),
                   title: spi.name,
                   subtitle: SpiRouteQuery.displayAddrOf(spi),
