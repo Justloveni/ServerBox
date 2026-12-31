@@ -140,15 +140,15 @@ jobs:
         run: |
           set -euo pipefail
 
-          known="android ios linux windows macos monitor"
+          known="android ios linux windows macos monitor publish_ios"
           # `monitor` verifies a cross-build and publishes nothing, so its own
           # `if` refuses a release run. Selecting it for one would validate,
           # match nothing and finish green having built nothing at all.
-          verify_only="monitor"
+          verify_only="monitor publish_ios"
 
           if [[ "$IS_DISPATCH" != "true" || -z "${REQUESTED//[[:space:]]/}" ]]; then
             # A tag push, or a dispatch that named nothing: everything runs.
-            selected="$known"
+            selected="android ios linux windows macos monitor"
           else
             selected=""
             bad=()
@@ -813,7 +813,7 @@ jobs:
     # See `buildMacOS` — publication is one job, and it is the only one that
     # needs to write.
     permissions:
-      contents: read
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -880,6 +880,26 @@ jobs:
           path: build/artifacts/${{ env.APP_NAME }}_v1.0.${{ env.BUILD_NUMBER }}_NoSign.ipa
           if-no-files-found: error
           retention-days: 14
+      - name: Publish rolling direct-download IPA pre-release
+        if: needs.reproducibilityCheck.outputs.isRelease != 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SRC="build/artifacts/${APP_NAME}_v1.0.${BUILD_NUMBER}_NoSign.ipa"
+          DST="build/artifacts/ServerBox_iOS26_NoSign.ipa"
+          cp "$SRC" "$DST"
+          SHA="$(shasum -a 256 "$DST" | awk '{print $1}')"
+          SHORT_SHA="${GITHUB_SHA::7}"
+          NOTES="$(printf 'Latest unsigned iOS IPA built from `%s` (`%s`, Run #%s).\n\n- **Direct Safari IPA Download**: `ServerBox_iOS26_NoSign.ipa`\n- **Version**: `v1.0.%s`\n- **SHA-256**: `%s`\n' "${GITHUB_REF_NAME}" "$SHORT_SHA" "${GITHUB_RUN_ID}" "${BUILD_NUMBER}" "$SHA")"
+          TAG="ios-liquid-glass-latest"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$DST" --clobber
+            gh release edit "$TAG" --target "${GITHUB_SHA}" --title "ServerBox iOS 26 Liquid Glass (Latest Unsigned IPA)" --notes "$NOTES"
+          else
+            gh release create "$TAG" "$DST" --target "${GITHUB_SHA}" --prerelease --title "ServerBox iOS 26 Liquid Glass (Latest Unsigned IPA)" --notes "$NOTES"
+          fi
       # MetricKit's call stacks are addresses and a binary UUID, nothing more,
       # so without these a crash report from an iOS user says only that it
       # crashed. `dwarf-with-dsym` was already set for Release; these were
@@ -891,6 +911,59 @@ jobs:
           path: build/ios/Release-iphoneos/**/*.dSYM
           if-no-files-found: error
           retention-days: 90
+
+  publishLatestIos:
+    name: Publish latest iOS direct IPA
+    if: contains(needs.reproducibilityCheck.outputs.selected, ',publish_ios,')
+    needs: reproducibilityCheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Download latest successful iOS IPA and publish to rolling pre-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          RUN_ID=""
+          ART_NAME=""
+          for cid in $(gh run list -R "$REPO" --branch "$BRANCH" --workflow build.yml --status success --limit 20 --json databaseId --jq '.[].databaseId'); do
+            found="$(gh api "repos/$REPO/actions/runs/$cid/artifacts" --jq '[.artifacts[] | select(.name | endswith("-ios"))] | first | .name')"
+            if [[ -n "$found" && "$found" != "null" ]]; then
+              RUN_ID="$cid"
+              ART_NAME="$found"
+              break
+            fi
+          done
+          if [[ -z "$RUN_ID" || -z "$ART_NAME" ]]; then
+            echo "::error::No successful build.yml run with -ios artifact found on $BRANCH"
+            exit 1
+          fi
+          HEAD_SHA="$(gh run view "$RUN_ID" -R "$REPO" --json headSha --jq .headSha)"
+          mkdir -p /tmp/direct_ipa
+          gh run download "$RUN_ID" -R "$REPO" -n "$ART_NAME" -D /tmp/direct_ipa
+          SRC="$(find /tmp/direct_ipa -maxdepth 2 -name '*_NoSign.ipa' | head -n 1)"
+          if [[ -z "$SRC" ]]; then
+            echo "::error::No *_NoSign.ipa inside artifact $ART_NAME"
+            exit 1
+          fi
+          DST="/tmp/direct_ipa/ServerBox_iOS26_NoSign.ipa"
+          cp "$SRC" "$DST"
+          SHA="$(sha256sum "$DST" | awk '{print $1}')"
+          SHORT_SHA="${HEAD_SHA::7}"
+          NOTES="$(printf 'Latest unsigned iOS IPA built from `%s` (`%s`, Run #%s).\n\n- **Direct Safari IPA Download**: `ServerBox_iOS26_NoSign.ipa`\n- **Source File**: `%s`\n- **SHA-256**: `%s`\n' "$BRANCH" "$SHORT_SHA" "$RUN_ID" "$(basename "$SRC")" "$SHA")"
+          TAG="ios-liquid-glass-latest"
+          if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$DST" --clobber -R "$REPO"
+            gh release edit "$TAG" -R "$REPO" --target "$HEAD_SHA" --title "ServerBox iOS 26 Liquid Glass (Latest Unsigned IPA)" --notes "$NOTES"
+          else
+            gh release create "$TAG" "$DST" -R "$REPO" --target "$HEAD_SHA" --prerelease --title "ServerBox iOS 26 Liquid Glass (Latest Unsigned IPA)" --notes "$NOTES"
+          fi
 
   buildLinux:
     name: Build linux
