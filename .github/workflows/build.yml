@@ -896,9 +896,9 @@ jobs:
           TAG="ios-liquid-glass-latest"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$DST" --clobber
-            gh release edit "$TAG" --target "${GITHUB_SHA}" --title "ServerBox iOS 26 Liquid Glass (Latest Unsigned IPA)" --notes "$NOTES"
+            gh release edit "$TAG" --title "ServerBox iOS 26 Liquid Glass (Latest Unsigned IPA)" --notes "$NOTES"
           else
-            gh release create "$TAG" "$DST" --target "${GITHUB_SHA}" --prerelease --title "ServerBox iOS 26 Liquid Glass (Latest Unsigned IPA)" --notes "$NOTES"
+            gh release create "$TAG" "$DST" --prerelease --title "ServerBox iOS 26 Liquid Glass (Latest Unsigned IPA)" --notes "$NOTES"
           fi
       # MetricKit's call stacks are addresses and a binary UUID, nothing more,
       # so without these a crash report from an iOS user says only that it
@@ -960,9 +960,9 @@ jobs:
           TAG="ios-liquid-glass-latest"
           if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" "$DST" --clobber -R "$REPO"
-            gh release edit "$TAG" -R "$REPO" --target "$HEAD_SHA" --title "ServerBox iOS 26 Liquid Glass (Latest Unsigned IPA)" --notes "$NOTES"
+            gh release edit "$TAG" -R "$REPO" --title "ServerBox iOS 26 Liquid Glass (Latest Unsigned IPA)" --notes "$NOTES"
           else
-            gh release create "$TAG" "$DST" -R "$REPO" --target "$HEAD_SHA" --prerelease --title "ServerBox iOS 26 Liquid Glass (Latest Unsigned IPA)" --notes "$NOTES"
+            gh release create "$TAG" "$DST" -R "$REPO" --prerelease --title "ServerBox iOS 26 Liquid Glass (Latest Unsigned IPA)" --notes "$NOTES"
           fi
 
   buildLinux:
