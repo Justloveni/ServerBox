@@ -101,6 +101,23 @@ final _settingsPageProvider = NotifierProvider.autoDispose
       _SettingsPageNotifier.new,
     );
 
+/// Whether a narrow [SettingsPage] is currently showing its root menu
+/// (no sub-level path, no active search, and no pushed detail route).
+final settingsAtRootProvider =
+    NotifierProvider<_SettingsAtRootNotifier, bool>(
+      _SettingsAtRootNotifier.new,
+    );
+
+final class _SettingsAtRootNotifier extends Notifier<bool> {
+  @override
+  bool build() => true;
+
+  void setAtRoot(bool atRoot) {
+    if (state == atRoot) return;
+    state = atRoot;
+  }
+}
+
 final class _SettingsPageNotifier extends Notifier<_SettingsPageUiState> {
   _SettingsPageNotifier(this.key);
 

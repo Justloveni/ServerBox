@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:fl_lib/fl_lib.dart';
@@ -15,9 +16,12 @@ import 'package:server_box/data/provider/server/single.dart';
 import 'package:server_box/data/res/status.dart';
 import 'package:server_box/data/store/stores.dart';
 import 'package:server_box/generated/l10n/l10n.dart';
+import 'package:server_box/view/page/home.dart';
 import 'package:server_box/view/page/server/card/compact.dart';
+import 'package:server_box/view/page/server/edit/edit.dart';
 import 'package:server_box/view/page/server/tab/empty.dart';
 import 'package:server_box/view/page/server/tab/liquid_glass_hosts.dart';
+import 'package:server_box/view/page/setting/entry.dart';
 import 'package:server_box/view/page/setting/menu.dart';
 import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
 import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
@@ -372,5 +376,163 @@ void main() {
 
     await tester.tap(find.text('Prod'));
     expect(selectedTag, 'Prod');
+  });
+
+  testWidgets('LiquidGlassTheme uses OLED black canvas, #1C1C1E cards, and 16pt form CardTheme', (
+    tester,
+  ) async {
+    final darkBase = ThemeData(brightness: Brightness.dark, useMaterial3: true);
+    final applied = LiquidGlassTheme.applyTheme(
+      darkBase,
+      enabled: true,
+      hasCustomBackground: false,
+    );
+
+    expect(LiquidGlassPalette.dark.canvasSolid, const Color(0xFF000000));
+    expect(LiquidGlassPalette.dark.cardTop, const Color(0xFF1C1C1E));
+    expect(applied.scaffoldBackgroundColor, const Color(0xFF000000));
+    expect(applied.cardTheme.color, const Color(0xFF1C1C1E));
+    final shape = applied.cardTheme.shape! as RoundedRectangleBorder;
+    expect(
+      shape.borderRadius,
+      BorderRadius.circular(LiquidGlassTheme.formCardRadius),
+    );
+    expect(LiquidGlassTheme.cardRadius, 24.0);
+    expect(LiquidGlassTheme.dockHeight, 64.0);
+  });
+
+  testWidgets('LiquidGlassTabIcon renders all 4 preview glyphs at 26pt size', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrap(
+        const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            LiquidGlassTabIcon(kind: LiquidGlassTabIconKind.hosts),
+            LiquidGlassTabIcon(kind: LiquidGlassTabIconKind.terminal),
+            LiquidGlassTabIcon(kind: LiquidGlassTabIconKind.files),
+            LiquidGlassTabIcon(kind: LiquidGlassTabIconKind.settings),
+          ],
+        ),
+        brightness: Brightness.dark,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LiquidGlassTabIcon), findsNWidgets(4));
+    expect(
+      tester.getSize(find.byType(LiquidGlassTabIcon).first),
+      const Size(26, 26),
+    );
+  });
+
+  testWidgets('ServerEditPage uses inset-grouped LiquidGlassGroupedCard form layout', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrap(const ServerEditPage(), brightness: Brightness.dark),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.byType(LiquidGlassGroupedCard), findsAtLeastNWidgets(3));
+    expect(find.byType(LiquidGlassFormInputRow), findsAtLeastNWidgets(4));
+    expect(find.byType(LiquidGlassIconBadge), findsAtLeastNWidgets(4));
+    expect(find.text('Save'), findsOneWidget);
+  });
+
+  testWidgets('HomePage keeps floating LiquidGlass dock on root Settings and hides on pushed sub-routes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844) * 2;
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+
+    Stores.setting.homeTabs.put(AppTab.iosDefaultOrder);
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: const [...app_locale.appLocalizationsDelegates],
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: ResponsivePoints.builder,
+          theme: LiquidGlassTheme.applyTheme(
+            ThemeData(brightness: Brightness.dark, useMaterial3: true),
+            enabled: true,
+            hasCustomBackground: false,
+          ),
+          home: Builder(
+            builder: (context) {
+              app_locale.l10n = AppLocalizations.of(context)!;
+              context.setLibL10n();
+              return const HomePage();
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+
+    // Root tab shows the 4 custom preview icons inside the floating dock.
+    expect(find.byType(AppNavBar), findsOneWidget);
+    expect(find.byType(LiquidGlassTabIcon), findsNWidgets(4));
+    double animatedOpacity() =>
+        tester.widget<AnimatedOpacity>(
+          find.ancestor(
+            of: find.byType(AppNavBar),
+            matching: find.byType(AnimatedOpacity),
+          ),
+        ).opacity;
+    expect(animatedOpacity(), 1.0);
+
+    // Opening Settings keeps the floating dock visible and omits top BackButton.
+    container.read(settingsRequestProvider.notifier).go();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(SettingsPage), findsOneWidget);
+    expect(find.byType(BackButton), findsNothing);
+    expect(animatedOpacity(), 1.0);
+
+    // Navigating into a Settings sub-section hides the floating dock.
+    container.read(settingsAtRootProvider.notifier).setAtRoot(false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(animatedOpacity(), 0.0);
+
+    // Returning to root Settings shows the floating dock again.
+    container.read(settingsAtRootProvider.notifier).setAtRoot(true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(animatedOpacity(), 1.0);
+
+    // Tapping Hosts returns from Settings cleanly and shows Hosts tab.
+    await tester.tap(find.text('Hosts').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(SettingsPage), findsNothing);
+    expect(animatedOpacity(), 1.0);
+
+    // Pushing ServerEditPage onto the Hosts tab's NestedNavigator hides the dock.
+    final serverCtx = tester.element(find.byType(LiquidGlassHostsHeader));
+    unawaited(ServerEditPage.route.go(serverCtx));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(ServerEditPage), findsOneWidget);
+    expect(animatedOpacity(), 0.0);
+
+    // Popping ServerEditPage restores the floating dock cleanly.
+    Navigator.of(serverCtx).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(ServerEditPage), findsNothing);
+    expect(animatedOpacity(), 1.0);
+
+    // Clean unmount + settle sync timer.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 6));
   });
 }

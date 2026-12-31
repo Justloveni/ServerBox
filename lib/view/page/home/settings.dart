@@ -13,7 +13,8 @@ extension _HomePageSettings on _HomePageState {
   /// The bar is the tabs', so the settings cover it as they arrive; their own
   /// bar is the way out.
   Widget _buildArea({required Widget? bar}) {
-    return NestedNavigator(
+    final liquidGlass = LiquidGlassTheme.isActive(context);
+    final areaNavigator = NestedNavigator(
       navigatorKey: _areaNavKey,
       observers: [_areaRoutes, AgentScreen.settingsObserver],
       // Always a `Scaffold`, the bar or not: a different widget here would
@@ -27,16 +28,84 @@ extension _HomePageSettings on _HomePageState {
           return ExcludeFocus(excluding: settingsOpen, child: child!);
         },
         child: ScaffoldMessenger(
-          child: Builder(
-            builder: (ctx) => Scaffold(
-              backgroundColor: Colors.transparent,
-              extendBody: LiquidGlassTheme.isActive(ctx) && bar != null,
-              body: _buildTabPages(),
-              bottomNavigationBar: bar,
-            ),
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            body: _buildTabPages(),
+            bottomNavigationBar: liquidGlass ? null : bar,
           ),
         ),
       ),
+    );
+
+    if (!liquidGlass || bar == null) return areaNavigator;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        areaNavigator,
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: Consumer(
+            builder: (ctx, ref, _) {
+              final settingsOpen = ref.watch(
+                _homeUiProvider(_stateKey).select((s) => s.settingsRoute != null),
+              );
+              final settingsAtRoot = ref.watch(settingsAtRootProvider);
+              return ListenableBuilder(
+                listenable: Listenable.merge([_selectIndex, _tabDepthVersion]),
+                builder: (ctx, _) {
+                  final showBar = !_isServerFullscreenMode &&
+                      !_wantsWindow &&
+                      (settingsOpen
+                          ? settingsAtRoot
+                          : _currentTabPageDepth == 0);
+                  final p = LiquidGlassTheme.paletteOf(ctx);
+                  final fadeBase = p.canvasSolid;
+                  return IgnorePointer(
+                    ignoring: !showBar,
+                    child: AnimatedSlide(
+                      offset: showBar ? Offset.zero : const Offset(0, 1.35),
+                      duration: ctx.motion(const Duration(milliseconds: 280)),
+                      curve: Curves.easeOutCubic,
+                      child: AnimatedOpacity(
+                        opacity: showBar ? 1.0 : 0.0,
+                        duration: ctx.motion(const Duration(milliseconds: 200)),
+                        curve: Curves.easeOut,
+                        child: Stack(
+                          alignment: Alignment.bottomCenter,
+                          children: [
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      stops: const [0.0, 0.55, 1.0],
+                                      colors: [
+                                        fadeBase.withValues(alpha: 0.0),
+                                        fadeBase.withValues(alpha: p.isDark ? 0.42 : 0.52),
+                                        fadeBase.withValues(alpha: p.isDark ? 0.78 : 0.84),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            bar,
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 
@@ -53,6 +122,7 @@ extension _HomePageSettings on _HomePageState {
     final nav = _areaNavKey.currentState;
     if (nav == null) return;
     _dropFocus();
+    ref.read(settingsAtRootProvider.notifier).setAtRoot(true);
     final route = AppPageRoute<void>(
       settings: const RouteSettings(name: AgentScreen.settingsRoute),
       builder: (_) => const SettingsPage(),
@@ -84,5 +154,54 @@ final class _AreaRoutes extends NavigatorObserver {
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
     if (oldRoute != null) onGone(oldRoute);
+  }
+}
+
+/// Tracks the pushed [PageRoute] depth inside one tab's [NestedNavigator] so
+/// the floating Liquid Glass TabBar hides automatically on pushed sub-pages
+/// (such as [ServerEditPage] and [ServerDetailPage]).
+final class _TabPageDepthObserver extends NavigatorObserver {
+  _TabPageDepthObserver(this.onDepthChanged);
+
+  final void Function(int depth) onDepthChanged;
+  final Set<Route<dynamic>> _pages = <Route<dynamic>>{};
+
+  void _emit() {
+    final depth = math.max(0, _pages.length - 1);
+    onDepthChanged(depth);
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is PageRoute<dynamic>) {
+      _pages.add(route);
+      _emit();
+    }
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is PageRoute<dynamic> && _pages.remove(route)) {
+      _emit();
+    }
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is PageRoute<dynamic> && _pages.remove(route)) {
+      _emit();
+    }
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    var changed = false;
+    if (oldRoute is PageRoute<dynamic> && _pages.remove(oldRoute)) {
+      changed = true;
+    }
+    if (newRoute is PageRoute<dynamic> && _pages.add(newRoute)) {
+      changed = true;
+    }
+    if (changed) _emit();
   }
 }

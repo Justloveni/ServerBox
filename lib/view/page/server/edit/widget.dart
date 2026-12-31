@@ -148,7 +148,7 @@ extension _Widgets on _ServerEditPageState {
               _buildConnectionGroup(otherIsLocal: otherIsLocal),
               ListenableBuilder(
                 listenable: Listenable.merge([_preferMonitorHttp, _local]),
-                builder: (_, _) => _local.value
+                builder: (ctx, _) => _local.value
                     ? UIs.placeholder
                     : Column(
                         mainAxisSize: MainAxisSize.min,
@@ -157,10 +157,16 @@ extension _Widgets on _ServerEditPageState {
                           for (final method in _methodOrder)
                             _buildMethodSection(method, switch (method) {
                               _Method.monitorHttp => _buildMonitorHttpFields(),
-                              _Method.ssh => Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [_buildSshConnFields(), _buildAuth()],
-                              ),
+                              _Method.ssh =>
+                                LiquidGlassTheme.isActive(ctx)
+                                    ? _buildLiquidGlassSshSection(ctx)
+                                    : Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          _buildSshConnFields(),
+                                          _buildAuth(),
+                                        ],
+                                      ),
                             }),
                         ],
                       ),
@@ -245,7 +251,7 @@ extension _Widgets on _ServerEditPageState {
         _preferMonitorHttp,
         _local,
       ]),
-      builder: (_, _) {
+      builder: (context, _) {
         final localRow =
             (LocalServer.isSupported && !otherIsLocal) || _local.value
             ? _buildLocalRow()
@@ -267,6 +273,26 @@ extension _Widgets on _ServerEditPageState {
 
         final order = _methodOrder;
         final live = order.where(_methodOn).toList();
+        if (LiquidGlassTheme.isActive(context)) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (localRow != null) ...[
+                localRow,
+                const SizedBox(height: 10),
+              ],
+              LiquidGlassGroupedCard(
+                dividerIndent: 64,
+                children: [
+                  for (final method in order)
+                    _buildLiquidGlassMethodRow(context, method, live: live),
+                ],
+              ),
+              if (live.isEmpty) _buildGroupNote(l10n.transportNoneOn),
+            ],
+          );
+        }
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -287,6 +313,142 @@ extension _Widgets on _ServerEditPageState {
           ],
         );
       },
+    );
+  }
+
+  Widget _buildLiquidGlassMethodRow(
+    BuildContext context,
+    _Method method, {
+    required List<_Method> live,
+  }) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    final on = _methodOn(method);
+    final leads = on && live.firstOrNull == method;
+    final ordinal = on ? '${live.indexOf(method) + 1}' : null;
+    final summaryListenable = switch (method) {
+      _Method.monitorHttp => _monitor.addrCtrl,
+      _Method.ssh => Listenable.merge([
+        _ipController,
+        _usernameController,
+        _portController,
+      ]),
+    };
+    final (badgeTop, badgeBottom, badgeIcon) = switch (method) {
+      _Method.ssh => (
+        const Color(0xFF4E8EFF),
+        const Color(0xFF2563EB),
+        Icons.terminal_rounded,
+      ),
+      _Method.monitorHttp => (
+        const Color(0xFF5AC8DE),
+        const Color(0xFF2A99B3),
+        Icons.monitor_heart_rounded,
+      ),
+    };
+
+    return InkWell(
+      onTap: () => _preferMonitorHttp.value = method == _Method.monitorHttp,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 58),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(
+            children: [
+              LiquidGlassIconBadge(
+                icon: badgeIcon,
+                color: badgeTop,
+                bottomColor: badgeBottom,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            method.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: LiquidGlassTheme.rowTitleSize,
+                              fontWeight: FontWeight.w500,
+                              color: on ? p.label : p.secondaryLabel,
+                            ),
+                          ),
+                        ),
+                        if (ordinal != null) ...[
+                          const SizedBox(width: 7),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 1.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: leads
+                                  ? p.blue.withValues(alpha: 0.20)
+                                  : p.secondaryLabel.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              ordinal,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: leads ? p.blue : p.secondaryLabel,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                        if (method.tip case final tip?) ...[
+                          const SizedBox(width: 5),
+                          TipButton(tip, isMarkdown: true),
+                        ],
+                      ],
+                    ),
+                    ListenableBuilder(
+                      listenable: summaryListenable,
+                      builder: (_, _) {
+                        final summary = _methodSummary(method);
+                        if (summary.isEmpty) return const SizedBox.shrink();
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            summary,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontFamily: 'monospace',
+                              color: p.secondaryLabel,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              SwitchX(
+                value: on,
+                onChanged: (val) => switch (method) {
+                  _Method.monitorHttp => _useMonitorHttp.value = val,
+                  _Method.ssh => () {
+                    _useSsh.value = val;
+                    if (!val) _cancelSimpleCloudflareProbe();
+                  }(),
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -720,16 +882,183 @@ extension _Widgets on _ServerEditPageState {
   /// there, and separate from `Optional` below because every server has an
   /// answer to all three whether or not anybody set one.
   Widget _buildBehaviourGroup({bool topAligned = false}) {
+    final liquidGlass = LiquidGlassTheme.isActive(context);
+    final header = topAligned
+        ? GroupTitle(
+            l10n.behaviour,
+            padding: const EdgeInsets.fromLTRB(3, 4, 3, 7),
+          )
+        : _buildGroupTitle(l10n.behaviour);
+
+    if (liquidGlass) {
+      final p = LiquidGlassTheme.paletteOf(context);
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          LiquidGlassGroupedCard(
+            dividerIndent: 64,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 54),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 9,
+                  ),
+                  child: Row(
+                    children: [
+                      const LiquidGlassIconBadge(
+                        icon: Icons.bolt_rounded,
+                        color: Color(0xFFF7A13B),
+                        bottomColor: Color(0xFFE3781E),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Text(
+                          l10n.autoConnect,
+                          style: TextStyle(
+                            fontSize: LiquidGlassTheme.rowTitleSize,
+                            fontWeight: FontWeight.w400,
+                            color: p.label,
+                          ),
+                        ),
+                      ),
+                      _autoConnect.listenVal(
+                        (val) => SwitchX(
+                          value: val,
+                          onChanged: (v) => _autoConnect.value = v,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              _hasStoredSudoPassword.listenVal((hasValue) {
+                final status = switch (hasValue) {
+                  true => libL10n.configured,
+                  false => libL10n.empty,
+                  null => libL10n.loadingEllipsis,
+                };
+                return InkWell(
+                  onTap: _onTapSudoPassword,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 54),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        children: [
+                          const LiquidGlassIconBadge(
+                            icon: Icons.password_rounded,
+                            color: Color(0xFFF8CA45),
+                            bottomColor: Color(0xFFE39B16),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Text(
+                              libL10n.sudoPassword,
+                              style: TextStyle(
+                                fontSize: LiquidGlassTheme.rowTitleSize,
+                                fontWeight: FontWeight.w400,
+                                color: p.label,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            status,
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              color: p.secondaryLabel,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 20,
+                            color: p.tertiaryLabel,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+              _env.listenVal((val) {
+                final summary = val.isEmpty ? '' : val.keys.join(', ');
+                return InkWell(
+                  onTap: () async {
+                    final res = await KvEditor.route.go(
+                      context,
+                      KvEditorArgs(data: spi?.envs ?? {}),
+                    );
+                    if (res == null) return;
+                    _env.value = res;
+                  },
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 54),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        children: [
+                          const LiquidGlassIconBadge(
+                            icon: Icons.code_rounded,
+                            color: Color(0xFF8B7BFF),
+                            bottomColor: Color(0xFF5B46E6),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Text(
+                              l10n.envVars,
+                              style: TextStyle(
+                                fontSize: LiquidGlassTheme.rowTitleSize,
+                                fontWeight: FontWeight.w400,
+                                color: p.label,
+                              ),
+                            ),
+                          ),
+                          if (summary.isNotEmpty)
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 130),
+                              child: Text(
+                                summary,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: p.secondaryLabel,
+                                ),
+                              ),
+                            ),
+                          const SizedBox(width: 6),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 20,
+                            color: p.tertiaryLabel,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        ],
+      );
+    }
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        topAligned
-            ? GroupTitle(
-                l10n.behaviour,
-                padding: const EdgeInsets.fromLTRB(3, 4, 3, 7),
-              )
-            : _buildGroupTitle(l10n.behaviour),
+        header,
         ListTile(
           leading: const Icon(Icons.bolt),
           title: Text(l10n.autoConnect),
@@ -767,6 +1096,7 @@ extension _Widgets on _ServerEditPageState {
         _buildGroupTitle(l10n.optional),
         _buildOptionalTile(
           icon: Icons.tune,
+          badgeColors: const (Color(0xFF4E8EFF), Color(0xFF2563EB)),
           title: l10n.sshAdvanced,
           summary: Text(l10n.sshAdvancedTip),
           children: [
@@ -778,6 +1108,7 @@ extension _Widgets on _ServerEditPageState {
         ),
         _buildOptionalTile(
           icon: Icons.image_outlined,
+          badgeColors: const (Color(0xFFE76DC3), Color(0xFFC23F9B)),
           title: l10n.appearanceAndPlace,
           summary: Text(l10n.appearanceAndPlaceTip),
           children: [
@@ -797,6 +1128,7 @@ extension _Widgets on _ServerEditPageState {
         // points at.
         _buildOptionalTile(
           icon: MingCute.dashboard_line,
+          badgeColors: const (Color(0xFF5AC8DE), Color(0xFF2A99B3)),
           title: l10n.statusCollection,
           summary: Text(l10n.statusCollectionTip),
           children: [
@@ -809,6 +1141,7 @@ extension _Widgets on _ServerEditPageState {
         _buildOptionalTile(
           key: _pve.key,
           icon: MingCute.server_line,
+          badgeColors: const (Color(0xFF8B7BFF), Color(0xFF5B46E6)),
           title: 'PVE',
           summary: const Text('Proxmox VE'),
           initiallyExpanded: widget.args?.section == ServerEditSection.pve,
@@ -816,6 +1149,7 @@ extension _Widgets on _ServerEditPageState {
         ),
         _buildOptionalTile(
           icon: MingCute.chip_line,
+          badgeColors: const (Color(0xFFF27B55), Color(0xFFD64B2A)),
           title: 'BMC (Redfish)',
           // The mark, not the word: a right-aligned summary is a phrase read
           // at a glance, and this one is the same word in every locale. The
@@ -828,6 +1162,7 @@ extension _Widgets on _ServerEditPageState {
         ),
         _buildOptionalTile(
           icon: Icons.power_settings_new,
+          badgeColors: const (Color(0xFF5EDB4B), Color(0xFF2CB427)),
           title: 'Wake on LAN',
           summary: Feature.wakeOnLan.mark(),
           tip: _withBetaTip(Feature.wakeOnLan, l10n.wolTip),
@@ -859,14 +1194,23 @@ extension _Widgets on _ServerEditPageState {
     required String title,
     required Widget? summary,
     required List<Widget> children,
+    (Color, Color)? badgeColors,
     String? tip,
     Key? key,
     bool initiallyExpanded = false,
   }) {
+    final liquidGlass = LiquidGlassTheme.isActive(context);
+    final leading = liquidGlass && badgeColors != null
+        ? LiquidGlassIconBadge(
+            icon: icon,
+            color: badgeColors.$1,
+            bottomColor: badgeColors.$2,
+          )
+        : Icon(icon);
     return ExpandableTile(
       key: key,
       initiallyExpanded: initiallyExpanded,
-      leading: Icon(icon),
+      leading: leading,
       title: tip == null ? Text(title) : TipText(title, tip),
       summary: summary,
       children: children,
@@ -1283,6 +1627,280 @@ extension _Widgets on _ServerEditPageState {
             : null,
       ).cardx;
     });
+  }
+
+  /// Native iOS 26 inset-grouped SSH connection + authentication card.
+  Widget _buildLiquidGlassSshSection(BuildContext context) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    final hasTailscaleAccounts = ref.watch(
+      tailscaleAccountProvider.select((s) => s.accounts.isNotEmpty),
+    );
+    final pkis = ref.watch(privateKeyProvider).keys;
+    final byId = {for (final k in pkis) k.id: k};
+
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        _ipController,
+        _cfProbing,
+        _cfVerifiedApp,
+        _dismissedSshHintKey,
+        _simpleNeedsDirectHost,
+        _useKeyAuth,
+        _keyIds,
+        _keyPath,
+      ]),
+      builder: (context, _) {
+        final needsDirectHost =
+            _simpleNeedsDirectHost.value && _ipController.text.trim().isEmpty;
+        final verified = _cfVerifiedApp.value;
+        final probing = _cfProbing.value;
+        final hint = detectSshHostHint(
+          _ipController.text,
+          verifiedCloudflare: verified,
+          tailcatAvailable: _tailcatAvailable,
+          verifyTailcatAddress:
+              TailscaleManager.shared.verifyTailcatAddressIfAvailable,
+        );
+        final showHint = hint != null && _dismissedSshHintKey.value != hint.key;
+        final showProbeSuffix =
+            hint == null &&
+            (probing || isPublicCloudflareProbeHost(_ipController.text));
+        final motionDuration = MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : Durations.short4;
+
+        final useKey = _useKeyAuth.value;
+        final keyPath = _keyPath.value;
+        final ids = _keyIds.value;
+        final selectedKeys = [for (final id in ids) ?byId[id]];
+        final hasMissingKey = useKey && selectedKeys.length != ids.length;
+        final tooManyKeys =
+            useKey && selectedKeys.length > _kMaxRecommendedKeys;
+
+        final rows = <Widget>[
+          LiquidGlassFormInputRow(
+            label: libL10n.host,
+            controller: _ipController,
+            focusNode: _ipFocus,
+            keyboardType: TextInputType.url,
+            hint: 'example.com',
+            monospace: true,
+            errorHighlight: needsDirectHost,
+            onSubmitted: (_) => _focusScope.requestFocus(_portFocus),
+            suffix: AnimatedSize(
+              duration: motionDuration,
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.centerRight,
+              child: !showProbeSuffix
+                  ? const SizedBox.shrink()
+                  : _buildCloudflareProbeSuffix(probing: probing),
+            ),
+          ),
+          LiquidGlassFormInputRow(
+            label: libL10n.port,
+            controller: _portController,
+            focusNode: _portFocus,
+            keyboardType: TextInputType.number,
+            hint: '22',
+            monospace: true,
+            onSubmitted: (_) => _focusScope.requestFocus(_usernameFocus),
+          ),
+          LiquidGlassFormInputRow(
+            label: libL10n.user,
+            controller: _usernameController,
+            focusNode: _usernameFocus,
+            keyboardType: TextInputType.text,
+            hint: 'root',
+            monospace: true,
+          ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.keyAuth,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w400,
+                        color: p.label,
+                      ),
+                    ),
+                  ),
+                  SwitchX(
+                    value: useKey || keyPath != null,
+                    onChanged: (on) {
+                      if (on) {
+                        if (keyPath == null) _useKeyAuth.value = true;
+                      } else {
+                        _useKeyAuth.value = false;
+                        _keyIds.value = const [];
+                        _keyPath.value = null;
+                        _simpleIdentityFiles = const [];
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (useKey)
+            InkWell(
+              onTap: () => _onTapPrivateKey(_keyIds),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 54),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    children: [
+                      LiquidGlassIconBadge(
+                        icon: Icons.vpn_key_rounded,
+                        color: hasMissingKey ? p.red : const Color(0xFFF8CA45),
+                        bottomColor: hasMissingKey
+                            ? const Color(0xFFD62828)
+                            : const Color(0xFFE39B16),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Text(
+                          l10n.privateKey,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w400,
+                            color: p.label,
+                          ),
+                        ),
+                      ),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 160),
+                        child: Text(
+                          selectedKeys.isEmpty
+                              ? libL10n.empty
+                              : selectedKeys.length > 1
+                              ? '${selectedKeys.first.name} +${selectedKeys.length - 1}'
+                              : selectedKeys.first.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            color: selectedKeys.isEmpty
+                                ? p.tertiaryLabel
+                                : p.secondaryLabel,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: p.tertiaryLabel,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          if (keyPath != null)
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 54),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                child: Row(
+                  children: [
+                    const LiquidGlassIconBadge(
+                      icon: Icons.description_rounded,
+                      color: Color(0xFF4BB8FF),
+                      bottomColor: Color(0xFF1985E6),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            keyPath,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 14.5, color: p.label),
+                          ),
+                          Text(
+                            l10n.sshConfigImport,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: p.secondaryLabel,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: Icon(
+                        Icons.close_rounded,
+                        size: 20,
+                        color: p.secondaryLabel,
+                      ),
+                      onPressed: () {
+                        _keyPath.value = null;
+                        _simpleIdentityFiles = const [];
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          LiquidGlassFormInputRow(
+            label: libL10n.pwd,
+            controller: _passwordController,
+            keyboardType: TextInputType.text,
+            obscureText: true,
+            onReveal: _revealStored(_passwordController),
+            onSubmitted: (_) => _onSave(),
+          ),
+        ];
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LiquidGlassGroupedCard(dividerIndent: 16, children: rows),
+            if (needsDirectHost)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: _buildKeyWarning(l10n.routeFlattenTailcatHint),
+              ),
+            if (hasMissingKey)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: _buildKeyWarning('${libL10n.invalid}: ${libL10n.key}'),
+              ),
+            if (tooManyKeys)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: _buildTooManyKeysWarning(),
+              ),
+            _HostHintReveal(
+              hint: showHint ? hint : null,
+              builder: (context, activeHint) => _buildSimpleHostHintCallout(
+                activeHint,
+                forMonitor: false,
+                hasTailscaleAccounts: hasTailscaleAccounts,
+                probing: probing,
+              ),
+            ),
+            if (sshAgentSupported) _buildAgent(),
+          ],
+        );
+      },
+    );
   }
 
   /// SSH+shell and monitor's HTTP API — peer ways of reaching this server,

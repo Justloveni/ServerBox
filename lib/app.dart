@@ -190,14 +190,7 @@ class _MyAppState extends ConsumerState<MyApp> {
   void _syncIslandBrandColors(BuildContext ctx) {
     if (!isIOS) return;
     if (LiquidGlassTheme.isActive(ctx)) {
-      final p = LiquidGlassTheme.paletteOf(ctx);
-      final bg = p.isDark ? const Color(0xFF171D2B) : p.blue;
-      unawaited(
-        MethodChans.setIslandBrandColors(
-          bg.toARGB32(),
-          Colors.white.toARGB32(),
-        ),
-      );
+      unawaited(MethodChans.setIslandBrandColors(0x00000000, 0x00000000));
       return;
     }
     final scheme = Theme.of(ctx).colorScheme;

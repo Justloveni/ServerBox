@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:fl_lib/fl_lib.dart';
 import 'package:fl_lib/theme.dart';
 import 'package:flutter/foundation.dart' show kReleaseMode, visibleForTesting;
+import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:icons_plus/icons_plus.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,6 +42,7 @@ import 'package:server_box/view/page/server/widget/server_share.dart';
 import 'package:server_box/view/page/setting/entries/home_tabs.dart';
 import 'package:server_box/view/page/setting/entry.dart';
 import 'package:server_box/view/tray.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
 import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 import 'package:server_box/view/widget/nav_bar.dart';
 import 'package:server_box/view/widget/nav_rail.dart';
@@ -192,6 +194,35 @@ class _HomePageState extends ConsumerState<HomePage>
     if (mounted && route == _settingsRoute) _onSettingsRoute(null);
   });
 
+  final _tabPageDepths = <AppTab, int>{};
+  final _tabDepthObservers = <AppTab, _TabPageDepthObserver>{};
+  final _tabDepthVersion = ValueNotifier<int>(0);
+
+  _TabPageDepthObserver _tabDepthObserverFor(AppTab tab) {
+    return _tabDepthObservers.putIfAbsent(
+      tab,
+      () => _TabPageDepthObserver((depth) {
+        if (_tabPageDepths[tab] == depth) return;
+        _tabPageDepths[tab] = depth;
+        void bump() {
+          if (mounted) _tabDepthVersion.value++;
+        }
+        if (SchedulerBinding.instance.schedulerPhase ==
+            SchedulerPhase.persistentCallbacks) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => bump());
+        } else {
+          bump();
+        }
+      }),
+    );
+  }
+
+  int get _currentTabPageDepth {
+    final index = _selectIndex.value;
+    if (index < 0 || index >= _tabs.length) return 0;
+    return _tabPageDepths[_tabs[index]] ?? 0;
+  }
+
   /// Whether the guide over that strip has been dealt with this launch.
   ///
   /// The stored flag is only written once the guide has been dismissed, so
@@ -246,6 +277,7 @@ class _HomePageState extends ConsumerState<HomePage>
     _selectIndex.removeListener(_publishCurrentTab);
     _selectIndex.removeListener(_dropFocus);
     _selectIndex.dispose();
+    _tabDepthVersion.dispose();
     super.dispose();
   }
 

@@ -45,6 +45,8 @@ final class LiquidGlassPalette {
     required this.label,
     required this.secondaryLabel,
     required this.tertiaryLabel,
+    required this.dockInactiveIcon,
+    required this.dockInactiveLabel,
   });
 
   final bool isDark;
@@ -85,34 +87,36 @@ final class LiquidGlassPalette {
   final Color label;
   final Color secondaryLabel;
   final Color tertiaryLabel;
+  final Color dockInactiveIcon;
+  final Color dockInactiveLabel;
 
   static const light = LiquidGlassPalette(
     isDark: false,
-    canvasSolid: Color(0xFFEDF2FB),
-    canvasTop: Color(0xFFE4EEFC),
-    canvasMid: Color(0xFFF3F5FB),
-    canvasBottom: Color(0xFFE3F2FA),
-    orbA: Color(0x4A3898FF),
-    orbB: Color(0x3B8A74FF),
-    orbC: Color(0x3830D1B2),
-    cardTop: Color(0xCCFFFFFF),
-    cardBottom: Color(0xA6FFFFFF),
-    cardBorder: Color(0xE0FFFFFF),
-    cardSpecular: Color(0xF7FFFFFF),
+    canvasSolid: Color(0xFFF2F2F7),
+    canvasTop: Color(0xFFF2F2F7),
+    canvasMid: Color(0xFFF2F2F7),
+    canvasBottom: Color(0xFFF2F2F7),
+    orbA: Color(0x00000000),
+    orbB: Color(0x00000000),
+    orbC: Color(0x00000000),
+    cardTop: Color(0xFFFFFFFF),
+    cardBottom: Color(0xFFFFFFFF),
+    cardBorder: Color(0x0D000000),
+    cardSpecular: Color(0x0F000000),
     dockTop: Color(0xC2FFFFFF),
-    dockBottom: Color(0x94F2F7FF),
-    dockBorder: Color(0xE6FFFFFF),
+    dockBottom: Color(0xB0F2F4F8),
+    dockBorder: Color(0x18000000),
     dockSpecular: Color(0xFAFFFFFF),
-    dockBottomRim: Color(0x2E7896D2),
-    dockShadow: Color(0x26102448),
-    lensTop: Color(0xF5FFFFFF),
-    lensBottom: Color(0xC4EBF3FF),
-    lensSpecular: Color(0xFFFFFFFF),
-    ctrlTop: Color(0xC7FFFFFF),
-    ctrlBottom: Color(0x8CFFFFFF),
-    ctrlBorder: Color(0xE0FFFFFF),
-    fieldBg: Color(0x9EFFFFFF),
-    sheetBg: Color(0xEBF6F8FC),
+    dockBottomRim: Color(0x14000000),
+    dockShadow: Color(0x220F172A),
+    lensTop: Color(0x1F007AFF),
+    lensBottom: Color(0x12007AFF),
+    lensSpecular: Color(0xE0FFFFFF),
+    ctrlTop: Color(0xDBFFFFFF),
+    ctrlBottom: Color(0xCCFFFFFF),
+    ctrlBorder: Color(0x14000000),
+    fieldBg: Color(0x1F767680),
+    sheetBg: Color(0xF5F2F2F7),
     hairline: Color(0x243C3C43),
     blue: Color(0xFF007AFF),
     green: Color(0xFF34C759),
@@ -123,38 +127,40 @@ final class LiquidGlassPalette {
     red: Color(0xFFFF3B30),
     gray: Color(0xFF8E8E93),
     label: Color(0xFF000000),
-    secondaryLabel: Color(0xB33C3C43),
-    tertiaryLabel: Color(0x7D3C3C43),
+    secondaryLabel: Color(0xFF6C6C70),
+    tertiaryLabel: Color(0xFFC7C7CC),
+    dockInactiveIcon: Color(0xDE1C1C1E),
+    dockInactiveLabel: Color(0xCC1C1C1E),
   );
 
   static const dark = LiquidGlassPalette(
     isDark: true,
-    canvasSolid: Color(0xFF070B14),
-    canvasTop: Color(0xFF070C18),
-    canvasMid: Color(0xFF0A0E19),
-    canvasBottom: Color(0xFF060E16),
-    orbA: Color(0x5C0A84FF),
-    orbB: Color(0x4A5E5CE6),
-    orbC: Color(0x4030D1B2),
-    cardTop: Color(0xA32C3140),
-    cardBottom: Color(0x8C1B1E28),
-    cardBorder: Color(0x2BFFFFFF),
-    cardSpecular: Color(0x40FFFFFF),
-    dockTop: Color(0xAD3A3F4F),
-    dockBottom: Color(0x991E212C),
-    dockBorder: Color(0x3DFFFFFF),
-    dockSpecular: Color(0x5EFFFFFF),
-    dockBottomRim: Color(0x2B0A84FF),
-    dockShadow: Color(0x96000000),
-    lensTop: Color(0x36FFFFFF),
-    lensBottom: Color(0x1C78AFFF),
-    lensSpecular: Color(0x59FFFFFF),
-    ctrlTop: Color(0xA3424859),
-    ctrlBottom: Color(0x8A262A36),
-    ctrlBorder: Color(0x38FFFFFF),
-    fieldBg: Color(0x8F2D3242),
-    sheetBg: Color(0xE61E222D),
-    hairline: Color(0x21FFFFFF),
+    canvasSolid: Color(0xFF000000),
+    canvasTop: Color(0xFF000000),
+    canvasMid: Color(0xFF000000),
+    canvasBottom: Color(0xFF000000),
+    orbA: Color(0x00000000),
+    orbB: Color(0x00000000),
+    orbC: Color(0x00000000),
+    cardTop: Color(0xFF1C1C1E),
+    cardBottom: Color(0xFF1C1C1E),
+    cardBorder: Color(0x0EFFFFFF),
+    cardSpecular: Color(0x14FFFFFF),
+    dockTop: Color(0x942C2C32),
+    dockBottom: Color(0xB016161A),
+    dockBorder: Color(0x2BFFFFFF),
+    dockSpecular: Color(0x5CFFFFFF),
+    dockBottomRim: Color(0x26FFFFFF),
+    dockShadow: Color(0xB8000000),
+    lensTop: Color(0x22FFFFFF),
+    lensBottom: Color(0x10FFFFFF),
+    lensSpecular: Color(0x38FFFFFF),
+    ctrlTop: Color(0xB3323238),
+    ctrlBottom: Color(0xBD1E1E22),
+    ctrlBorder: Color(0x26FFFFFF),
+    fieldBg: Color(0xFF1C1C1E),
+    sheetBg: Color(0xF51C1C1E),
+    hairline: Color(0x18FFFFFF),
     blue: Color(0xFF0A84FF),
     green: Color(0xFF30D158),
     orange: Color(0xFFFF9F0A),
@@ -162,66 +168,37 @@ final class LiquidGlassPalette {
     teal: Color(0xFF40C8E0),
     purple: Color(0xFFBF5AF2),
     red: Color(0xFFFF453A),
-    gray: Color(0xFF98989D),
+    gray: Color(0xFF8E8E93),
     label: Color(0xFFFFFFFF),
-    secondaryLabel: Color(0xB3EBEBF5),
-    tertiaryLabel: Color(0x78EBEBF5),
+    secondaryLabel: Color(0xFF8E8E93),
+    tertiaryLabel: Color(0xFF545458),
+    dockInactiveIcon: Color(0xF2FFFFFF),
+    dockInactiveLabel: Color(0xE6FFFFFF),
   );
 
-  /// Smoked obsidian glass used for dark overlays (such as over SSH terminals).
-  static const darkOverlay = LiquidGlassPalette(
-    isDark: true,
-    canvasSolid: Color(0xFF080B10),
-    canvasTop: Color(0xFF080B10),
-    canvasMid: Color(0xFF080B10),
-    canvasBottom: Color(0xFF080B10),
-    orbA: Color(0x330A84FF),
-    orbB: Color(0x2630D1B2),
-    orbC: Color(0x245E5CE6),
-    cardTop: Color(0xA62B303E),
-    cardBottom: Color(0x94181B24),
-    cardBorder: Color(0x2EFFFFFF),
-    cardSpecular: Color(0x47FFFFFF),
-    dockTop: Color(0xB3363B4B),
-    dockBottom: Color(0xA11C1F29),
-    dockBorder: Color(0x3DFFFFFF),
-    dockSpecular: Color(0x59FFFFFF),
-    dockBottomRim: Color(0x265AC8FA),
-    dockShadow: Color(0x99000000),
-    lensTop: Color(0x38FFFFFF),
-    lensBottom: Color(0x1E78AFFF),
-    lensSpecular: Color(0x59FFFFFF),
-    ctrlTop: Color(0xA33B4152),
-    ctrlBottom: Color(0x8C222630),
-    ctrlBorder: Color(0x36FFFFFF),
-    fieldBg: Color(0x8F282C38),
-    sheetBg: Color(0xE81C2029),
-    hairline: Color(0x24FFFFFF),
-    blue: Color(0xFF5AC8FA),
-    green: Color(0xFF30D158),
-    orange: Color(0xFFFF9F0A),
-    indigo: Color(0xFF5E5CE6),
-    teal: Color(0xFF40C8E0),
-    purple: Color(0xFFBF5AF2),
-    red: Color(0xFFFF453A),
-    gray: Color(0xFF98989D),
-    label: Color(0xFFFFFFFF),
-    secondaryLabel: Color(0xB5EBEBF5),
-    tertiaryLabel: Color(0x78EBEBF5),
-  );
+  /// Smoked crystal glass used for dark overlays (such as over SSH terminals).
+  static const darkOverlay = dark;
 }
 
 /// Global helpers for checking and applying the iOS 26 Liquid Glass theme.
 abstract final class LiquidGlassTheme {
-  static const double cardRadius = 22.0;
-  static const double dockHeight = 58.0;
-  static const double dockRadius = 29.0;
-  static const double dockHorizontalMargin = 16.0;
+  static const double cardRadius = 24.0;
+  static const double formCardRadius = 16.0;
+  static const double dockHeight = 64.0;
+  static const double dockRadius = 32.0;
+  static const double dockHorizontalMargin = 14.0;
   static const double dockBottomGap = 8.0;
 
+  /// Harmonious amplified icon & control metrics matching native iOS 26.
+  static const double iconBadgeSize = 34.0;
+  static const double iconBadgeGlyphSize = 19.5;
+  static const double topControlSize = 40.0;
+  static const double largeTitleSize = 34.0;
+  static const double rowTitleSize = 16.5;
+
   /// Extra bottom scroll clearance reserved below content so scrollable pages
-  /// flow under the floating glass tab pill without trapping the last item.
-  static const double navBarClearance = dockHeight + dockBottomGap + 18.0;
+  /// flow cleanly behind the floating smoked-crystal tab pill.
+  static const double navBarClearance = dockHeight + dockBottomGap + 24.0;
 
   /// Whether the user setting enables Liquid Glass.
   static bool get settingEnabled => getIt.isRegistered<SettingStore>()
@@ -236,8 +213,8 @@ abstract final class LiquidGlassTheme {
   /// Whether Liquid Glass chrome should render in [context].
   static bool isActive(BuildContext context) => settingEnabled;
 
-  /// Whether the built-in iOS 26 ambient gradient + glowing orbs should paint
-  /// behind transparent Scaffolds (disabled when a custom theme background is
+  /// Whether the built-in iOS 26 canvas backdrop should paint behind
+  /// transparent Scaffolds (disabled when a custom theme background is
   /// configured so the user's wallpaper shines through).
   static bool shouldPaintAmbientBackdrop(BuildContext context) =>
       isActive(context) && !AppThemeSource.current().hasBackground;
@@ -255,8 +232,8 @@ abstract final class LiquidGlassTheme {
   }
 
   /// Applies iOS 26 Liquid Glass surfaces, Apple iOS blue accent cohesion,
-  /// concentric radii, and ripple-free touch styling onto [base] while
-  /// preserving fl_lib's swipe-back transitions.
+  /// pure OLED dark / native light inset-grouped cards, and ripple-free touch
+  /// styling onto [base] while preserving fl_lib's swipe-back transitions.
   static ThemeData applyTheme(
     ThemeData base, {
     required bool enabled,
@@ -269,28 +246,28 @@ abstract final class LiquidGlassTheme {
     final scheme = cs.copyWith(
       primary: p.blue,
       onPrimary: Colors.white,
-      primaryContainer: p.blue.withValues(alpha: dark ? 0.24 : 0.14),
+      primaryContainer: p.blue.withValues(alpha: dark ? 0.22 : 0.14),
       onPrimaryContainer: p.blue,
       secondary: p.indigo,
       onSecondary: Colors.white,
-      secondaryContainer: p.indigo.withValues(alpha: dark ? 0.24 : 0.14),
+      secondaryContainer: p.indigo.withValues(alpha: dark ? 0.22 : 0.14),
       onSecondaryContainer: p.indigo,
       tertiary: p.teal,
       onTertiary: Colors.white,
       error: p.red,
       onError: Colors.white,
       surface: p.canvasSolid,
-      surfaceContainerLowest: dark ? const Color(0xFF141720) : Colors.white,
+      surfaceContainerLowest: dark ? const Color(0xFF0E0E10) : Colors.white,
       surfaceContainerLow: p.cardBottom,
       surfaceContainer: p.cardTop,
-      surfaceContainerHigh: p.ctrlTop,
-      surfaceContainerHighest: p.fieldBg,
+      surfaceContainerHigh: dark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA),
+      surfaceContainerHighest: dark ? const Color(0xFF3A3A3C) : const Color(0xFFE5E5EA),
       outlineVariant: p.hairline,
     );
 
     final cardShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(cardRadius),
-      side: BorderSide(color: p.cardBorder, width: 0.8),
+      borderRadius: BorderRadius.circular(formCardRadius),
+      side: BorderSide(color: p.cardBorder, width: 0.5),
     );
     final tileShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(14),
@@ -322,14 +299,14 @@ abstract final class LiquidGlassTheme {
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
-        centerTitle: false,
+        centerTitle: true,
       ),
       listTileTheme: base.listTileTheme.copyWith(shape: tileShape),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: p.sheetBg,
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
       ),
       switchTheme: SwitchThemeData(
@@ -337,7 +314,7 @@ abstract final class LiquidGlassTheme {
         thumbColor: const WidgetStatePropertyAll(Colors.white),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) return p.green;
-          return (dark ? Colors.white : Colors.black).withValues(alpha: 0.18);
+          return dark ? const Color(0xFF39393D) : const Color(0xFFE5E5EA);
         }),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),

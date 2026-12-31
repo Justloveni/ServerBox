@@ -227,57 +227,61 @@ class ServerListEmpty extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: LiquidGlassCard(
-        padding: const EdgeInsets.fromLTRB(20, 28, 20, 22),
+        padding: const EdgeInsets.fromLTRB(22, 30, 22, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            LiquidGlassIconBadge(
+            const LiquidGlassIconBadge(
               icon: BoxIcons.bx_server,
-              color: p.blue,
-              size: 54,
-              iconSize: 27,
+              color: Color(0xFF4E8EFF),
+              bottomColor: Color(0xFF2563EB),
+              size: 62,
+              iconSize: 33,
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             Text(
               l10n.serverTabEmpty,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 17,
+                fontSize: 18.5,
                 fontWeight: FontWeight.w600,
                 letterSpacing: -0.3,
                 color: p.label,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 7),
             Text(
               l10n.addServerTip,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 14,
                 height: 1.45,
                 color: p.secondaryLabel,
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
             Builder(
-              builder: (ctx) => LiquidGlassPrimaryButton(
-                icon: Icons.add_rounded,
-                label: l10n.newSshHost,
-                onTap: onAddManual ?? () => onAdd(ctx),
+              builder: (ctx) => SizedBox(
+                width: double.infinity,
+                child: LiquidGlassPrimaryButton(
+                  icon: Icons.add_rounded,
+                  label: l10n.newSshHost,
+                  onTap: onAddManual ?? () => onAdd(ctx),
+                ),
               ),
             ),
             if (onAddQr != null || onAddFile != null) ...[
               const SizedBox(height: 14),
               Wrap(
-                spacing: 8,
+                spacing: 10,
                 runSpacing: 8,
                 alignment: WrapAlignment.center,
                 children: [
                   if (onAddQr != null)
                     LiquidGlassControl(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 13,
-                        vertical: 7,
+                        horizontal: 14,
+                        vertical: 8,
                       ),
                       onTap: onAddQr,
                       child: Row(
@@ -285,14 +289,14 @@ class ServerListEmpty extends StatelessWidget {
                         children: [
                           Icon(
                             Icons.qr_code_scanner_rounded,
-                            size: 15,
+                            size: 17,
                             color: p.blue,
                           ),
-                          const SizedBox(width: 5),
+                          const SizedBox(width: 6),
                           Text(
                             l10n.shareScanQr,
                             style: TextStyle(
-                              fontSize: 12.5,
+                              fontSize: 13.5,
                               fontWeight: FontWeight.w500,
                               color: p.label,
                             ),
@@ -303,8 +307,8 @@ class ServerListEmpty extends StatelessWidget {
                   if (onAddFile != null)
                     LiquidGlassControl(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 13,
-                        vertical: 7,
+                        horizontal: 14,
+                        vertical: 8,
                       ),
                       onTap: onAddFile,
                       child: Row(
@@ -312,14 +316,14 @@ class ServerListEmpty extends StatelessWidget {
                         children: [
                           Icon(
                             Icons.file_open_outlined,
-                            size: 15,
+                            size: 17,
                             color: p.teal,
                           ),
-                          const SizedBox(width: 5),
+                          const SizedBox(width: 6),
                           Text(
                             l10n.shareImportFile,
                             style: TextStyle(
-                              fontSize: 12.5,
+                              fontSize: 13.5,
                               fontWeight: FontWeight.w500,
                               color: p.label,
                             ),

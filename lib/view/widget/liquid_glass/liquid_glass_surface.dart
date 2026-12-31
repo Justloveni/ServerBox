@@ -43,8 +43,8 @@ class LiquidGlassSurface extends StatelessWidget {
       end: Alignment.bottomCenter,
       colors: highContrast
           ? [
-              p.isDark ? const Color(0xF51C1F28) : const Color(0xF8FFFFFF),
-              p.isDark ? const Color(0xF5161820) : const Color(0xF8F4F7FC),
+              p.isDark ? const Color(0xF51C1C1E) : const Color(0xF8FFFFFF),
+              p.isDark ? const Color(0xF5141416) : const Color(0xF8F2F2F7),
             ]
           : [p.dockTop, p.dockBottom],
     );
@@ -52,12 +52,12 @@ class LiquidGlassSurface extends StatelessWidget {
     final sheenGradient = LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
-      stops: const [0.0, 0.36, 0.65, 1.0],
+      stops: const [0.0, 0.34, 0.68, 1.0],
       colors: [
-        Colors.white.withValues(alpha: p.isDark ? 0.16 : 0.34),
-        Colors.white.withValues(alpha: p.isDark ? 0.03 : 0.05),
+        Colors.white.withValues(alpha: p.isDark ? 0.12 : 0.28),
+        Colors.white.withValues(alpha: p.isDark ? 0.02 : 0.04),
         Colors.transparent,
-        Colors.white.withValues(alpha: p.isDark ? 0.07 : 0.14),
+        Colors.white.withValues(alpha: p.isDark ? 0.05 : 0.10),
       ],
     );
 
@@ -112,13 +112,13 @@ class LiquidGlassSurface extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: p.dockShadow,
-            blurRadius: p.isDark ? 30 : 24,
-            offset: Offset(0, p.isDark ? 12 : 8),
+            blurRadius: p.isDark ? 34 : 26,
+            offset: Offset(0, p.isDark ? 14 : 10),
             spreadRadius: -4,
           ),
           BoxShadow(
-            color: Colors.black.withValues(alpha: p.isDark ? 0.24 : 0.06),
-            blurRadius: 6,
+            color: Colors.black.withValues(alpha: p.isDark ? 0.34 : 0.06),
+            blurRadius: 8,
             offset: const Offset(0, 2),
           ),
         ],
@@ -128,7 +128,7 @@ class LiquidGlassSurface extends StatelessWidget {
   }
 }
 
-/// Paints a subtle 1px specular refraction edge around a rounded glass surface.
+/// Paints a crisp specular refraction edge around a rounded glass surface.
 class _SpecularGlassBorderPainter extends CustomPainter {
   const _SpecularGlassBorderPainter({
     required this.borderRadius,
@@ -136,6 +136,8 @@ class _SpecularGlassBorderPainter extends CustomPainter {
     required this.sideColor,
     required this.bottomColor,
   });
+
+  static const _strokeWidth = 0.85;
 
   final BorderRadius borderRadius;
   final Color topColor;
@@ -145,10 +147,10 @@ class _SpecularGlassBorderPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final rrect = borderRadius.toRRect(rect).deflate(0.5);
+    final rrect = borderRadius.toRRect(rect).deflate(_strokeWidth / 2);
     final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0
+      ..strokeWidth = _strokeWidth
       ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
@@ -166,8 +168,8 @@ class _SpecularGlassBorderPainter extends CustomPainter {
       oldDelegate.bottomColor != bottomColor;
 }
 
-/// Subtle iOS 26 ambient canvas rendered behind translucent pages and floating
-/// Liquid Glass bars so glass elements visibly refract color and depth.
+/// Native iOS 26 canvas rendered behind transparent Scaffolds: pure OLED black
+/// (`#000000`) in dark mode and grouped light gray (`#F2F2F7`) in light mode.
 class LiquidGlassAmbientBackdrop extends StatelessWidget {
   const LiquidGlassAmbientBackdrop({
     super.key,
@@ -183,6 +185,14 @@ class LiquidGlassAmbientBackdrop extends StatelessWidget {
     if (!enabled) return child;
     final p = LiquidGlassTheme.paletteOf(context);
     final highContrast = LiquidGlassTheme.reducedTransparency(context);
+    final hasOrbs =
+        !highContrast && (p.orbA.a > 0 || p.orbB.a > 0 || p.orbC.a > 0);
+
+    if (!hasOrbs &&
+        p.canvasTop == p.canvasMid &&
+        p.canvasMid == p.canvasBottom) {
+      return ColoredBox(color: p.canvasSolid, child: child);
+    }
 
     return Stack(
       fit: StackFit.expand,
@@ -198,16 +208,16 @@ class LiquidGlassAmbientBackdrop extends StatelessWidget {
                   colors: [p.canvasTop, p.canvasMid, p.canvasBottom],
                 ),
               ),
-              child: highContrast
-                  ? const SizedBox.expand()
-                  : CustomPaint(
+              child: hasOrbs
+                  ? CustomPaint(
                       painter: _AmbientOrbPainter(
                         orbA: p.orbA,
                         orbB: p.orbB,
                         orbC: p.orbC,
                       ),
                       size: Size.infinite,
-                    ),
+                    )
+                  : const SizedBox.expand(),
             ),
           ),
         ),
@@ -277,52 +287,64 @@ class _AmbientOrbPainter extends CustomPainter {
       oldDelegate.orbC != orbC;
 }
 
-/// Compact iOS Settings-style 28x28 colored rounded-square icon badge.
+/// Native iOS 26 glossy gradient squircle icon badge (default 34×34pt with
+/// 19.5pt crisp white glyph), matching Apple Settings & iOS 26 reference UI.
 class LiquidGlassIconBadge extends StatelessWidget {
   const LiquidGlassIconBadge({
     super.key,
     required this.icon,
     required this.color,
-    this.size = 28,
-    this.iconSize = 16,
+    this.bottomColor,
+    this.size = LiquidGlassTheme.iconBadgeSize,
+    this.iconSize,
   });
 
   final IconData icon;
   final Color color;
+  final Color? bottomColor;
   final double size;
-  final double iconSize;
+  final double? iconSize;
 
   @override
   Widget build(BuildContext context) {
+    final top = bottomColor != null
+        ? color
+        : Color.lerp(color, Colors.white, 0.18)!;
+    final bottom = bottomColor ?? Color.lerp(color, Colors.black, 0.14)!;
+    final radius = BorderRadius.circular(size * 0.28);
+    final effectiveIconSize =
+        iconSize ?? (size * (LiquidGlassTheme.iconBadgeGlyphSize / LiquidGlassTheme.iconBadgeSize));
+
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.27),
+        borderRadius: radius,
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            Color.lerp(color, Colors.white, 0.16)!,
-            color,
-          ],
+          colors: [top, bottom],
+        ),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.20),
+          width: 0.5,
         ),
         boxShadow: [
           BoxShadow(
-            color: color.withValues(alpha: 0.28),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+            color: bottom.withValues(alpha: 0.26),
+            blurRadius: 6,
+            offset: const Offset(0, 1.5),
           ),
         ],
       ),
-      child: Icon(icon, size: iconSize, color: Colors.white),
+      child: Icon(icon, size: effectiveIconSize, color: Colors.white),
     );
   }
 }
 
-/// Translucent 22pt concentric Liquid Glass card container for inset-grouped
-/// lists, empty states, and summary blocks without heavy nested backdrop blurs.
+/// Native iOS 26 24pt inset-grouped card container (`#1C1C1E` dark / `#FFFFFF`
+/// light) with razor-thin edge definition and clean concentric radius.
 class LiquidGlassCard extends StatelessWidget {
   const LiquidGlassCard({
     super.key,
@@ -345,45 +367,32 @@ class LiquidGlassCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = LiquidGlassTheme.paletteOf(context, forceDark: forceDark);
     final highContrast = LiquidGlassTheme.reducedTransparency(context);
-    final fillColors = highContrast
-        ? [
-            p.isDark ? const Color(0xF51D212B) : const Color(0xFAFFFFFF),
-            p.isDark ? const Color(0xF5161922) : const Color(0xFAF4F7FC),
-          ]
-        : [p.cardTop, p.cardBottom];
+    final fillColor = highContrast
+        ? (p.isDark ? const Color(0xFF1F1F22) : const Color(0xFFFFFFFF))
+        : p.cardTop;
 
     Widget card = DecoratedBox(
       decoration: BoxDecoration(
+        color: fillColor,
         borderRadius: borderRadius,
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: fillColors,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: p.isDark ? 0.34 : 0.06),
-            blurRadius: p.isDark ? 24 : 20,
-            offset: Offset(0, p.isDark ? 10 : 7),
-            spreadRadius: -4,
-          ),
-        ],
+        border: Border.all(color: p.cardBorder, width: 0.5),
+        boxShadow: p.isDark
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x0A000000),
+                  blurRadius: 6,
+                  offset: Offset(0, 1),
+                ),
+              ],
       ),
       child: ClipRRect(
         borderRadius: borderRadius,
-        child: CustomPaint(
-          foregroundPainter: _SpecularGlassBorderPainter(
-            borderRadius: borderRadius,
-            topColor: p.cardSpecular,
-            sideColor: p.cardBorder,
-            bottomColor: p.cardBorder.withValues(alpha: p.cardBorder.a * 0.45),
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            child: padding == null
-                ? child
-                : Padding(padding: padding!, child: child),
-          ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: padding == null
+              ? child
+              : Padding(padding: padding!, child: child),
         ),
       ),
     );
@@ -395,8 +404,8 @@ class LiquidGlassCard extends StatelessWidget {
   }
 }
 
-/// Translucent Liquid Glass pill/capsule container for top bar controls,
-/// search fields, and path bars without nested heavy blurs in long lists.
+/// Translucent smoked-crystal Liquid Glass pill or circular container for top
+/// bar controls (`<`, `+`, `•••`, status pill).
 class LiquidGlassCapsule extends StatelessWidget {
   const LiquidGlassCapsule({
     super.key,
@@ -430,17 +439,17 @@ class LiquidGlassCapsule extends StatelessWidget {
           end: Alignment.bottomCenter,
           colors: highContrast
               ? [
-                  p.isDark ? const Color(0xF5252A36) : const Color(0xFAFFFFFF),
-                  p.isDark ? const Color(0xF51D212B) : const Color(0xFAF2F5FA),
+                  p.isDark ? const Color(0xF5262629) : const Color(0xFAFFFFFF),
+                  p.isDark ? const Color(0xF51C1C1E) : const Color(0xFAF2F2F7),
                 ]
               : [p.ctrlTop, p.ctrlBottom],
         ),
-        border: Border.all(color: p.ctrlBorder, width: 0.85),
+        border: Border.all(color: p.ctrlBorder, width: 0.7),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: p.isDark ? 0.32 : 0.08),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
+            color: Colors.black.withValues(alpha: p.isDark ? 0.36 : 0.08),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
             spreadRadius: -2,
           ),
         ],
@@ -521,7 +530,7 @@ class _LiquidGlassControlState extends State<LiquidGlassControl> {
   }
 }
 
-/// Full-pill translucent Liquid Glass search field matching iOS 26 HIG.
+/// Full-pill iOS 26 search field with clean `#1C1C1E` / light grouped fill.
 class LiquidGlassSearchPill extends StatelessWidget {
   const LiquidGlassSearchPill({
     super.key,
@@ -542,24 +551,16 @@ class LiquidGlassSearchPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = LiquidGlassTheme.paletteOf(context);
     return Container(
-      height: 40,
+      height: 42,
       decoration: BoxDecoration(
         color: p.fieldBg,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: p.cardBorder, width: 0.85),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: p.isDark ? 0.22 : 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-            spreadRadius: -2,
-          ),
-        ],
+        borderRadius: BorderRadius.circular(21),
+        border: Border.all(color: p.cardBorder, width: 0.5),
       ),
       child: Row(
         children: [
-          const SizedBox(width: 13),
-          Icon(Icons.search_rounded, size: 18, color: p.secondaryLabel),
+          const SizedBox(width: 14),
+          Icon(Icons.search_rounded, size: 20, color: p.secondaryLabel),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
@@ -567,7 +568,7 @@ class LiquidGlassSearchPill extends StatelessWidget {
               focusNode: focusNode,
               onChanged: onChanged,
               style: TextStyle(
-                fontSize: 14.5,
+                fontSize: 15.5,
                 color: p.label,
                 height: 1.2,
               ),
@@ -576,10 +577,10 @@ class LiquidGlassSearchPill extends StatelessWidget {
                 border: InputBorder.none,
                 hintText: hint,
                 hintStyle: TextStyle(
-                  fontSize: 14.5,
+                  fontSize: 15.5,
                   color: p.secondaryLabel,
                 ),
-                contentPadding: const EdgeInsets.symmetric(vertical: 9),
+                contentPadding: const EdgeInsets.symmetric(vertical: 10),
               ),
             ),
           ),
@@ -601,8 +602,8 @@ class LiquidGlassSearchPill extends StatelessWidget {
                   ),
                   child: Icon(
                     Icons.cancel_rounded,
-                    size: 17,
-                    color: p.tertiaryLabel,
+                    size: 18,
+                    color: p.secondaryLabel,
                   ),
                 ),
               );
@@ -614,8 +615,8 @@ class LiquidGlassSearchPill extends StatelessWidget {
   }
 }
 
-/// Tag filter chip styled as either a glowing iOS blue Liquid Glass pill when
-/// selected or a frosted glass pill when inactive.
+/// Tag filter pill styled as vibrant iOS blue when selected or clean `#1C1C1E`
+/// / white grouped pill when inactive.
 class LiquidGlassTagPill extends StatelessWidget {
   const LiquidGlassTagPill({
     super.key,
@@ -633,63 +634,31 @@ class LiquidGlassTagPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = LiquidGlassTheme.paletteOf(context);
-    if (!selected) {
-      return LiquidGlassControl(
-        onTap: onTap,
-        onLongPress: onLongPress,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 12.5,
-            height: 1.15,
-            fontWeight: FontWeight.w500,
-            color: p.secondaryLabel,
-          ),
-        ),
-      );
-    }
-
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       onLongPress: onLongPress,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        height: 34,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 15),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(999),
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              p.blue,
-              Color.lerp(p.blue, const Color(0xFF0056CC), 0.25)!,
-            ],
-          ),
+          borderRadius: BorderRadius.circular(17),
+          color: selected ? p.blue : p.cardTop,
           border: Border.all(
-            color: Colors.white.withValues(alpha: 0.30),
-            width: 0.8,
+            color: selected ? Colors.transparent : p.cardBorder,
+            width: 0.5,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: p.blue.withValues(alpha: 0.32),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-              spreadRadius: -2,
-            ),
-          ],
         ),
         child: Text(
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: 12.5,
+          style: TextStyle(
+            fontSize: 13.5,
             height: 1.15,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            color: selected ? Colors.white : p.secondaryLabel,
           ),
         ),
       ),
@@ -697,7 +666,7 @@ class LiquidGlassTagPill extends StatelessWidget {
   }
 }
 
-/// Primary glowing Apple iOS blue Liquid Glass capsule CTA button.
+/// Primary Apple iOS blue capsule CTA button.
 class LiquidGlassPrimaryButton extends StatelessWidget {
   const LiquidGlassPrimaryButton({
     super.key,
@@ -717,41 +686,32 @@ class LiquidGlassPrimaryButton extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
+        height: 48,
+        padding: const EdgeInsets.symmetric(horizontal: 24),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(999),
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color.lerp(p.blue, Colors.white, 0.08)!,
-              Color.lerp(p.blue, const Color(0xFF0055CC), 0.22)!,
-            ],
-          ),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.34),
-            width: 0.85,
-          ),
+          borderRadius: BorderRadius.circular(24),
+          color: p.blue,
           boxShadow: [
             BoxShadow(
-              color: p.blue.withValues(alpha: 0.38),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-              spreadRadius: -3,
+              color: p.blue.withValues(alpha: 0.30),
+              blurRadius: 14,
+              offset: const Offset(0, 5),
+              spreadRadius: -2,
             ),
           ],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 18, color: Colors.white),
-              const SizedBox(width: 6),
+              Icon(icon, size: 20, color: Colors.white),
+              const SizedBox(width: 7),
             ],
             Text(
               label,
               style: const TextStyle(
-                fontSize: 15,
+                fontSize: 16,
                 fontWeight: FontWeight.w600,
                 letterSpacing: -0.2,
                 color: Colors.white,
@@ -764,8 +724,8 @@ class LiquidGlassPrimaryButton extends StatelessWidget {
   }
 }
 
-/// Paints a soft top-only specular highlight for the sliding active lens inside
-/// the floating bottom Liquid Glass pill without a harsh full oval stroke.
+/// Subtle smoked-crystal active capsule inside the floating bottom TabBar
+/// (matching native iOS 26 dark-frosted highlight without a milky bright blob).
 class LiquidGlassLensDecoration extends StatelessWidget {
   const LiquidGlassLensDecoration({
     super.key,
@@ -790,10 +750,10 @@ class LiquidGlassLensDecoration extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: p.isDark
-                ? Colors.black.withValues(alpha: 0.26)
-                : p.blue.withValues(alpha: 0.12),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
+                ? Colors.black.withValues(alpha: 0.24)
+                : p.blue.withValues(alpha: 0.08),
+            blurRadius: 8,
+            offset: const Offset(0, 1.5),
           ),
         ],
       ),
@@ -819,17 +779,17 @@ class _TopSpecularRimPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final rrect = borderRadius.toRRect(rect).deflate(0.45);
+    final rrect = borderRadius.toRRect(rect).deflate(0.35);
     final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.8
+      ..strokeWidth = 0.65
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        stops: const [0.0, 0.42, 1.0],
+        stops: const [0.0, 0.38, 1.0],
         colors: [
           topColor,
-          topColor.withValues(alpha: topColor.a * 0.18),
+          topColor.withValues(alpha: topColor.a * 0.14),
           Colors.transparent,
         ],
       ).createShader(rect);
@@ -840,4 +800,359 @@ class _TopSpecularRimPainter extends CustomPainter {
   bool shouldRepaint(_TopSpecularRimPainter oldDelegate) =>
       oldDelegate.borderRadius != borderRadius ||
       oldDelegate.topColor != topColor;
+}
+
+/// The 4 root bottom bar glyphs matching the approved iOS 26 preview 1:1.
+enum LiquidGlassTabIconKind { hosts, terminal, files, settings }
+
+/// Vector-painted bottom tab bar icon replicating the approved iOS 26 preview
+/// glyphs (`hosts`, `terminal`, `files`, `settings`) with balanced optical
+/// weight and crisp Retina anti-aliasing.
+class LiquidGlassTabIcon extends StatelessWidget {
+  const LiquidGlassTabIcon({
+    super.key,
+    required this.kind,
+    this.size = 26.0,
+    this.color,
+  });
+
+  final LiquidGlassTabIconKind kind;
+  final double size;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final iconTheme = IconTheme.of(context);
+    final resolvedColor = color ?? iconTheme.color ?? Colors.white;
+    return SizedBox.square(
+      dimension: size,
+      child: CustomPaint(
+        painter: _LiquidGlassTabIconPainter(kind: kind, color: resolvedColor),
+      ),
+    );
+  }
+}
+
+class _LiquidGlassTabIconPainter extends CustomPainter {
+  const _LiquidGlassTabIconPainter({required this.kind, required this.color});
+
+  final LiquidGlassTabIconKind kind;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.shortestSide / 24.0;
+    final dx = (size.width - 24.0 * s) / 2.0;
+    final dy = (size.height - 24.0 * s) / 2.0;
+
+    canvas.save();
+    canvas.translate(dx, dy);
+    canvas.scale(s, s);
+
+    final fill = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+
+    switch (kind) {
+      case LiquidGlassTabIconKind.hosts:
+        canvas.saveLayer(const Rect.fromLTWH(0, 0, 24, 24), Paint());
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(3.0, 3.5, 18.0, 7.0),
+            const Radius.circular(2.4),
+          ),
+          fill,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(3.0, 13.5, 18.0, 7.0),
+            const Radius.circular(2.4),
+          ),
+          fill,
+        );
+        final punch = Paint()
+          ..blendMode = BlendMode.clear
+          ..isAntiAlias = true;
+        canvas.drawCircle(const Offset(7.2, 7.0), 1.3, punch);
+        canvas.drawCircle(const Offset(7.2, 17.0), 1.3, punch);
+        canvas.restore();
+
+      case LiquidGlassTabIconKind.terminal:
+        canvas.saveLayer(const Rect.fromLTWH(0, 0, 24, 24), Paint());
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(2.5, 4.0, 19.0, 16.0),
+            const Radius.circular(3.4),
+          ),
+          fill,
+        );
+        final strokePunch = Paint()
+          ..blendMode = BlendMode.clear
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.05
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..isAntiAlias = true;
+        final chevron = Path()
+          ..moveTo(7.4, 9.2)
+          ..lineTo(10.8, 12.0)
+          ..lineTo(7.4, 14.8);
+        canvas.drawPath(chevron, strokePunch);
+        canvas.drawLine(
+          const Offset(12.6, 14.8),
+          const Offset(16.6, 14.8),
+          strokePunch,
+        );
+        canvas.restore();
+
+      case LiquidGlassTabIconKind.files:
+        final path = Path()
+          ..moveTo(3.0, 6.8)
+          ..cubicTo(3.0, 5.25, 4.25, 4.0, 5.8, 4.0)
+          ..lineTo(9.7, 4.0)
+          ..cubicTo(10.45, 4.0, 11.17, 4.3, 11.7, 4.83)
+          ..lineTo(12.87, 6.0)
+          ..lineTo(18.2, 6.0)
+          ..cubicTo(19.75, 6.0, 21.0, 7.25, 21.0, 8.8)
+          ..lineTo(21.0, 17.2)
+          ..cubicTo(21.0, 18.75, 19.75, 20.0, 18.2, 20.0)
+          ..lineTo(5.8, 20.0)
+          ..cubicTo(4.25, 20.0, 3.0, 18.75, 3.0, 17.2)
+          ..close();
+        canvas.drawPath(path, fill);
+
+      case LiquidGlassTabIconKind.settings:
+        canvas.drawCircle(const Offset(5.8, 12.0), 2.35, fill);
+        canvas.drawCircle(const Offset(12.0, 12.0), 2.35, fill);
+        canvas.drawCircle(const Offset(18.2, 12.0), 2.35, fill);
+    }
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_LiquidGlassTabIconPainter oldDelegate) =>
+      oldDelegate.kind != kind || oldDelegate.color != color;
+}
+
+/// Native iOS 26 inset-grouped section heading (`13.5pt` muted label aligned
+/// to card inner text, with optional trailing control such as segmented tabs).
+class LiquidGlassSectionHeader extends StatelessWidget {
+  const LiquidGlassSectionHeader(
+    this.title, {
+    super.key,
+    this.first = false,
+    this.trailing,
+    this.tip,
+  });
+
+  final String title;
+  final bool first;
+  final Widget? trailing;
+  final Widget? tip;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, first ? 6 : 20, 12, 8),
+      child: Row(
+        children: [
+          Flexible(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w500,
+                letterSpacing: -0.1,
+                color: p.secondaryLabel,
+              ),
+            ),
+          ),
+          if (tip != null) ...[
+            const SizedBox(width: 5),
+            tip!,
+          ],
+          if (trailing != null) ...[
+            const Spacer(),
+            trailing!,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Groups multiple rows inside a single 24pt `#1C1C1E` / `#FFFFFF`
+/// [LiquidGlassCard] separated by crisp `0.5pt` inset hairlines.
+class LiquidGlassGroupedCard extends StatelessWidget {
+  const LiquidGlassGroupedCard({
+    super.key,
+    required this.children,
+    this.dividerIndent = 16.0,
+    this.margin,
+  });
+
+  final List<Widget> children;
+  final double dividerIndent;
+  final EdgeInsetsGeometry? margin;
+
+  @override
+  Widget build(BuildContext context) {
+    if (children.isEmpty) return const SizedBox.shrink();
+    final p = LiquidGlassTheme.paletteOf(context);
+    return LiquidGlassCard(
+      margin: margin,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0)
+              Divider(
+                height: 0.5,
+                thickness: 0.5,
+                indent: dividerIndent,
+                color: p.hairline,
+              ),
+            children[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Native iOS 26 inset-grouped form text input row (left label + right-aligned
+/// borderless text input with optional monospace font, password visibility
+/// toggle, and trailing suffix).
+class LiquidGlassFormInputRow extends StatefulWidget {
+  const LiquidGlassFormInputRow({
+    super.key,
+    required this.label,
+    required this.controller,
+    this.hint,
+    this.focusNode,
+    this.keyboardType,
+    this.obscureText = false,
+    this.onReveal,
+    this.onSubmitted,
+    this.autoCorrect = false,
+    this.enableSuggestions = false,
+    this.monospace = false,
+    this.suffix,
+    this.errorHighlight = false,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final String? hint;
+  final FocusNode? focusNode;
+  final TextInputType? keyboardType;
+  final bool obscureText;
+  final Future<void> Function()? onReveal;
+  final ValueChanged<String>? onSubmitted;
+  final bool autoCorrect;
+  final bool enableSuggestions;
+  final bool monospace;
+  final Widget? suffix;
+  final bool errorHighlight;
+
+  @override
+  State<LiquidGlassFormInputRow> createState() =>
+      _LiquidGlassFormInputRowState();
+}
+
+class _LiquidGlassFormInputRowState extends State<LiquidGlassFormInputRow> {
+  late bool _obscured = widget.obscureText;
+
+  Future<void> _toggleObscured() async {
+    if (_obscured && widget.onReveal != null) {
+      await widget.onReveal!();
+    }
+    if (!mounted) return;
+    setState(() => _obscured = !_obscured);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 52),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        child: Row(
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 72, maxWidth: 120),
+              child: Text(
+                widget.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w400,
+                  color: widget.errorHighlight ? p.red : p.label,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextField(
+                controller: widget.controller,
+                focusNode: widget.focusNode,
+                keyboardType: widget.keyboardType,
+                obscureText: _obscured,
+                autocorrect: widget.autoCorrect,
+                enableSuggestions: widget.enableSuggestions,
+                onSubmitted: widget.onSubmitted,
+                textAlign: TextAlign.end,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontFamily: widget.monospace ? 'monospace' : null,
+                  color: p.label,
+                ),
+                decoration: InputDecoration(
+                  isDense: true,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  filled: false,
+                  hintText: widget.hint,
+                  hintStyle: TextStyle(
+                    fontSize: 15.5,
+                    fontFamily: widget.monospace ? 'monospace' : null,
+                    color: p.tertiaryLabel,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+              ),
+            ),
+            if (widget.suffix != null) ...[
+              const SizedBox(width: 6),
+              widget.suffix!,
+            ],
+            if (widget.obscureText)
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _toggleObscured,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 10, top: 8, bottom: 8),
+                  child: Icon(
+                    _obscured
+                        ? Icons.visibility_off_rounded
+                        : Icons.visibility_rounded,
+                    size: 20,
+                    color: p.secondaryLabel,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

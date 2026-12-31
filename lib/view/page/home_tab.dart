@@ -78,10 +78,12 @@ extension AppTabViewX on AppTab {
   NavRailItem navRailItem({
     ContextMenuOpener? onMenu,
     String? labelOverride,
+    Widget? iconOverride,
+    Widget? selectedIconOverride,
   }) {
     return NavRailItem(
-      icon: _railIcon(icon),
-      selectedIcon: _railIcon(selectedIcon),
+      icon: iconOverride ?? _railIcon(icon),
+      selectedIcon: selectedIconOverride ?? _railIcon(selectedIcon),
       label: labelOverride ?? label,
       badge: this == AppTab.server
           ? (opacity) => ConnCountRailBadge(opacity: opacity)

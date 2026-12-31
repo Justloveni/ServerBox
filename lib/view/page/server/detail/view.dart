@@ -569,7 +569,7 @@ class _ServerDetailPageState extends ConsumerState<ServerDetailPage> {
       // when that is edited rather than on every poll.
       appBar: PreferredSize(
         preferredSize: liquidGlass
-            ? const Size.fromHeight(50)
+            ? const Size.fromHeight(54)
             : CustomAppBar.calcPreferredSize(),
         child: BuiltFrom(
           [
@@ -604,36 +604,23 @@ class _ServerDetailPageState extends ConsumerState<ServerDetailPage> {
     return WindowControlsInset(
       safeArea: true,
       child: SizedBox(
-        height: 50,
+        height: 54,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
               if (canPop)
                 LiquidGlassControl(
-                  height: 36,
-                  padding: const EdgeInsets.symmetric(horizontal: 11),
+                  width: LiquidGlassTheme.topControlSize,
+                  height: LiquidGlassTheme.topControlSize,
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                   onTap: closeDetail ?? () => Navigator.of(context).maybePop(),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        closeDetail != null
-                            ? Icons.close_rounded
-                            : Icons.chevron_left_rounded,
-                        size: 20,
-                        color: p.blue,
-                      ),
-                      const SizedBox(width: 2),
-                      Text(
-                        l10n.hostsTab,
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w500,
-                          color: p.blue,
-                        ),
-                      ),
-                    ],
+                  child: Icon(
+                    closeDetail != null
+                        ? Icons.close_rounded
+                        : Icons.chevron_left_rounded,
+                    size: closeDetail != null ? 21 : 26,
+                    color: p.label,
                   ),
                 ),
               const SizedBox(width: 10),
@@ -647,7 +634,7 @@ class _ServerDetailPageState extends ConsumerState<ServerDetailPage> {
                     overflow: TextOverflow.ellipsis,
                     textAlign: canPop ? TextAlign.center : TextAlign.start,
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: 17.5,
                       fontWeight: FontWeight.w600,
                       letterSpacing: -0.3,
                       color: p.label,
@@ -657,16 +644,16 @@ class _ServerDetailPageState extends ConsumerState<ServerDetailPage> {
               ),
               const SizedBox(width: 10),
               for (final (i, action) in actions.indexed) ...[
-                if (i > 0) const SizedBox(width: 6),
+                if (i > 0) const SizedBox(width: 8),
                 LiquidGlassControl(
-                  width: 36,
-                  height: 36,
+                  width: LiquidGlassTheme.topControlSize,
+                  height: LiquidGlassTheme.topControlSize,
                   tooltip: action.label,
                   onTap: action.onTap,
                   child: Icon(
                     action.icon,
-                    size: 18,
-                    color: p.blue,
+                    size: 20,
+                    color: p.label,
                   ),
                 ),
               ],

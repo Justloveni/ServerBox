@@ -198,30 +198,36 @@ final class SettingsList extends StatelessWidget {
   Widget build(BuildContext context) {
     final liquidGlass = LiquidGlassTheme.isActive(context);
     final p = LiquidGlassTheme.paletteOf(context);
+    final bottomClearance = liquidGlass
+        ? LiquidGlassTheme.navBarClearance + MediaQuery.paddingOf(context).bottom
+        : 8.0;
     return ListView(
       key: settingsMenuKey,
       padding: EdgeInsets.fromLTRB(
         liquidGlass ? 16 : 13,
-        liquidGlass ? 4 : 8,
+        liquidGlass ? 12 : 8,
         liquidGlass ? 16 : 13,
-        liquidGlass ? LiquidGlassTheme.navBarClearance : 8,
+        bottomClearance,
       ),
       children: [
         if (liquidGlass)
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: 14),
             child: Text(
               libL10n.setting,
               style: TextStyle(
-                fontSize: 28,
-                height: 1.15,
+                fontSize: LiquidGlassTheme.largeTitleSize,
+                height: 1.12,
                 fontWeight: FontWeight.w700,
-                letterSpacing: -0.6,
+                letterSpacing: -0.7,
                 color: p.label,
               ),
             ),
           ),
-        Padding(padding: const EdgeInsets.only(bottom: 10), child: search),
+        Padding(
+          padding: EdgeInsets.only(bottom: liquidGlass ? 14 : 10),
+          child: search,
+        ),
         if (results case final results?)
           results
         else if (liquidGlass)
@@ -265,120 +271,125 @@ final class SettingsList extends StatelessWidget {
     final out = <Widget>[];
     for (final (secIndex, sec) in sections.indexed) {
       if (sec.title case final groupTitle?) {
-        out.add(
-          _SettingsGroupHeading(
-            groupTitle,
-            first: secIndex == 0,
-            compact: false,
-          ),
-        );
+        out.add(LiquidGlassSectionHeader(groupTitle, first: secIndex == 0));
+      } else if (secIndex > 0) {
+        out.add(const SizedBox(height: 16));
       }
       out.add(
-        LiquidGlassCard(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final (rowIndex, node) in sec.items.indexed) ...[
-                if (rowIndex > 0)
-                  Divider(
-                    height: 0.5,
-                    thickness: 0.5,
-                    indent: 56,
-                    color: p.hairline,
-                  ),
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 1,
-                  ),
-                  horizontalTitleGap: 12,
-                  leading:
-                      node.leading?.call(30) ??
-                      LiquidGlassIconBadge(
-                        icon: node.icon,
-                        color: _badgeColor(node.id, p),
-                      ),
-                  title: node.titleWidget(
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      letterSpacing: -0.2,
-                      color: p.label,
-                    ),
-                  ),
-                  subtitle: node.subtitle?.call(),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 6,
-                    children: [
-                      if (node.badge case final badge?) badge(),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 20,
-                        color: p.tertiaryLabel,
-                      ),
-                    ],
-                  ),
-                  onTap: () => onTap(node),
-                ),
-              ],
-            ],
-          ),
+        LiquidGlassGroupedCard(
+          dividerIndent: 64,
+          children: [
+            for (final node in sec.items)
+              _buildLiquidGlassRow(context, node, p),
+          ],
         ),
       );
     }
 
     if (getIt.isRegistered<SettingStore>()) {
-      out.add(
-        _SettingsGroupHeading(
-          l10n.advancedModules,
-          first: false,
-          compact: false,
-        ),
-      );
+      out.add(LiquidGlassSectionHeader(l10n.advancedModules));
       out.add(const _AdvancedModulesQuickCard());
     }
-    out.add(const SizedBox(height: 16));
+    out.add(const SizedBox(height: 20));
     return out;
   }
 
-  static Color _badgeColor(String id, LiquidGlassPalette p) => switch (id) {
-    'app' => p.blue,
-    'plugins' => p.purple,
-    'ai' => p.indigo,
-    'server' => p.teal,
-    'terminal' => p.isDark ? const Color(0xFF48484A) : const Color(0xFF3A3A3C),
-    'file' => p.blue,
-    'container' => p.teal,
-    'credentials' => p.orange,
-    'network' => p.green,
-    'backup' => p.indigo,
-    'about' => p.gray,
-    _ => p.blue,
-  };
+  Widget _buildLiquidGlassRow(
+    BuildContext context,
+    SettingsNode node,
+    LiquidGlassPalette p,
+  ) {
+    final (top, bottom) = _badgeGradient(node.id, p);
+    return InkWell(
+      onTap: () => onTap(node),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 54),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(
+            children: [
+              node.leading?.call(LiquidGlassTheme.iconBadgeSize) ??
+                  LiquidGlassIconBadge(
+                    icon: node.icon,
+                    color: top,
+                    bottomColor: bottom,
+                  ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    node.titleWidget(
+                      style: TextStyle(
+                        fontSize: LiquidGlassTheme.rowTitleSize,
+                        fontWeight: FontWeight.w400,
+                        letterSpacing: -0.2,
+                        color: p.label,
+                      ),
+                    ),
+                    if (node.subtitle case final sub?) ...[
+                      const SizedBox(height: 2),
+                      sub(),
+                    ],
+                  ],
+                ),
+              ),
+              if (node.badge case final badge?) ...[
+                const SizedBox(width: 8),
+                badge(),
+              ],
+              const SizedBox(width: 6),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 21,
+                color: p.tertiaryLabel,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static (Color, Color) _badgeGradient(String id, LiquidGlassPalette p) =>
+      switch (id) {
+        'app' => const (Color(0xFF4E8EFF), Color(0xFF2563EB)),
+        'plugins' => const (Color(0xFFE76DC3), Color(0xFFC23F9B)),
+        'ai' => const (Color(0xFF8B7BFF), Color(0xFF5B46E6)),
+        'server' => const (Color(0xFF4BB8FF), Color(0xFF1985E6)),
+        'terminal' => const (Color(0xFF5EDB4B), Color(0xFF2CB427)),
+        'file' => const (Color(0xFF5AC8DE), Color(0xFF2A99B3)),
+        'container' => const (Color(0xFFF7A13B), Color(0xFFE3781E)),
+        'credentials' => const (Color(0xFFF8CA45), Color(0xFFE39B16)),
+        'network' => const (Color(0xFF5EDB4B), Color(0xFF2CB427)),
+        'backup' => const (Color(0xFF4BB8FF), Color(0xFF1985E6)),
+        'about' => const (Color(0xFFF27B55), Color(0xFFD64B2A)),
+        _ => (p.blue, Color.lerp(p.blue, Colors.black, 0.16)!),
+      };
 }
 
 class _AdvancedModulesQuickCard extends StatelessWidget {
   const _AdvancedModulesQuickCard();
 
   static IconData _iconFor(AppTab tab) => switch (tab) {
-    AppTab.agent => Icons.auto_awesome_outlined,
-    AppTab.virt => Icons.layers_outlined,
-    AppTab.remoteDesktop => Icons.desktop_windows_outlined,
-    AppTab.monitor => Icons.monitor_heart_outlined,
-    AppTab.workspace => Icons.view_quilt_outlined,
+    AppTab.agent => Icons.auto_awesome_rounded,
+    AppTab.virt => Icons.layers_rounded,
+    AppTab.remoteDesktop => Icons.desktop_windows_rounded,
+    AppTab.monitor => Icons.monitor_heart_rounded,
+    AppTab.workspace => Icons.view_quilt_rounded,
     AppTab.snippet => Icons.code_rounded,
-    _ => Icons.extension_outlined,
+    _ => Icons.extension_rounded,
   };
 
-  static Color _colorFor(AppTab tab, LiquidGlassPalette p) => switch (tab) {
-    AppTab.agent => p.indigo,
-    AppTab.virt => p.purple,
-    AppTab.remoteDesktop => p.teal,
-    AppTab.monitor => p.green,
-    AppTab.workspace => p.blue,
-    AppTab.snippet => p.orange,
-    _ => p.gray,
+  static (Color, Color) _gradientFor(AppTab tab) => switch (tab) {
+    AppTab.agent => const (Color(0xFF8B7BFF), Color(0xFF5B46E6)),
+    AppTab.virt => const (Color(0xFFE76DC3), Color(0xFFC23F9B)),
+    AppTab.remoteDesktop => const (Color(0xFF5AC8DE), Color(0xFF2A99B3)),
+    AppTab.monitor => const (Color(0xFF5EDB4B), Color(0xFF2CB427)),
+    AppTab.workspace => const (Color(0xFF4E8EFF), Color(0xFF2563EB)),
+    AppTab.snippet => const (Color(0xFFF7A13B), Color(0xFFE3781E)),
+    _ => const (Color(0xFF6E7687), Color(0xFF484E5C)),
   };
 
   void _toggle(AppTab tab, bool enable) {
@@ -401,37 +412,45 @@ class _AdvancedModulesQuickCard extends StatelessWidget {
       listenable: Stores.setting.homeTabs.listenable(),
       builder: (enabledTabs) {
         final enabledSet = enabledTabs.toSet();
-        return LiquidGlassCard(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final (index, tab) in AppTab.advancedModules.indexed) ...[
-                if (index > 0)
-                  Divider(
-                    height: 0.5,
-                    thickness: 0.5,
-                    indent: 56,
-                    color: p.hairline,
+        return LiquidGlassGroupedCard(
+          dividerIndent: 64,
+          children: [
+            for (final tab in AppTab.advancedModules)
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 54),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 9,
                   ),
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 1,
-                  ),
-                  horizontalTitleGap: 12,
-                  leading: LiquidGlassIconBadge(
-                    icon: _iconFor(tab),
-                    color: _colorFor(tab, p),
-                  ),
-                  title: tab.listTitle,
-                  trailing: Switch(
-                    value: enabledSet.contains(tab),
-                    onChanged: (v) => _toggle(tab, v),
+                  child: Row(
+                    children: [
+                      LiquidGlassIconBadge(
+                        icon: _iconFor(tab),
+                        color: _gradientFor(tab).$1,
+                        bottomColor: _gradientFor(tab).$2,
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: DefaultTextStyle.merge(
+                          style: TextStyle(
+                            fontSize: LiquidGlassTheme.rowTitleSize,
+                            fontWeight: FontWeight.w400,
+                            letterSpacing: -0.2,
+                            color: p.label,
+                          ),
+                          child: tab.listTitle,
+                        ),
+                      ),
+                      Switch(
+                        value: enabledSet.contains(tab),
+                        onChanged: (v) => _toggle(tab, v),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ],
-          ),
+              ),
+          ],
         );
       },
     );

@@ -128,8 +128,18 @@ extension _SettingsLayout on _SettingsPageState {
           context,
         );
         final liquidGlass = LiquidGlassTheme.isActive(context);
-        final rootLiquidGlass =
-            !wide && liquidGlass && !searching && ui.path.isEmpty && activeOverride == null;
+        final atRoot =
+            !searching &&
+            ui.path.isEmpty &&
+            !ui.contentCanPop &&
+            activeOverride == null;
+        if (!wide && liquidGlass) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            ref.read(settingsAtRootProvider.notifier).setAtRoot(atRoot);
+          });
+        }
+        final rootLiquidGlass = !wide && liquidGlass && atRoot;
         final page = Scaffold(
           backgroundColor: paintAmbient ? Colors.transparent : null,
           // None on a wide window. The menu says which subject, the header over
@@ -137,9 +147,9 @@ extension _SettingsLayout on _SettingsPageState {
           // and the settings are shown beside the rail rather than over it — so
           // a bar here named the page a third time and spent 46 points saying it.
           //
-          // A narrow one keeps it: there is no menu column beside the content to
-          // name anything, and the way back out of a level is its button.
-          appBar: wide
+          // On narrow Liquid Glass root Settings, the floating bottom TabBar
+          // stays pinned and the page opens directly with its 34pt large title.
+          appBar: (wide || rootLiquidGlass)
               ? null
               : CustomAppBar(
                   backgroundColor: headerHighlighted
@@ -147,9 +157,7 @@ extension _SettingsLayout on _SettingsPageState {
                       : null,
                   // The list names itself; everything else is named by what it
                   // shows.
-                  title: rootLiquidGlass
-                      ? null
-                      : searching
+                  title: searching
                       ? Text(libL10n.search)
                       : ui.path.isEmpty
                       ? Text(libL10n.setting)
@@ -169,6 +177,7 @@ extension _SettingsLayout on _SettingsPageState {
                   actions: headerActions,
                 ),
           body: SafeArea(
+            bottom: !rootLiquidGlass,
             child: PaneSettings.listenAll(
               (paneWidth, paneCollapsed) => AdaptivePanes.surface(
                 enabled: wide,

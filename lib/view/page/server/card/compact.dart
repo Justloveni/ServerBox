@@ -455,13 +455,19 @@ class ServerCardLine extends StatelessWidget {
           ServerCapabilities.ofSpi(srv.spi, granted: srv.agentAccess).shell;
       final showMeters = !minimal && focus != null;
 
+      final (badgeTop, badgeBottom) = online
+          ? const (Color(0xFF4E8EFF), Color(0xFF2563EB))
+          : srv.conn == ServerConn.failed
+          ? const (Color(0xFF6E7687), Color(0xFF484E5C))
+          : const (Color(0xFF8B7BFF), Color(0xFF5B46E6));
+
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (!rowPosition.isFirst)
             Padding(
-              padding: const EdgeInsets.only(left: 34),
+              padding: const EdgeInsets.only(left: 64),
               child: Divider(
                 height: 0.5,
                 thickness: 0.5,
@@ -470,10 +476,10 @@ class ServerCardLine extends StatelessWidget {
             ),
           Padding(
             padding: EdgeInsets.fromLTRB(
+              16,
+              showMeters ? 13 : 13,
               14,
-              showMeters ? 11 : 12,
-              12,
-              showMeters ? 11 : 12,
+              showMeters ? 13 : 13,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -483,51 +489,65 @@ class ServerCardLine extends StatelessWidget {
                   children: [
                     if (selected case final sel?)
                       ServerCardCheck(selected: sel),
-                    Container(
-                      width: 9,
-                      height: 9,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: dotColor,
-                        boxShadow: online
-                            ? [
-                                BoxShadow(
-                                  color: dotColor.withValues(alpha: 0.50),
-                                  blurRadius: 6,
-                                  spreadRadius: 0.5,
-                                ),
-                              ]
-                            : null,
-                      ),
+                    LiquidGlassIconBadge(
+                      icon: BoxIcons.bx_server,
+                      color: badgeTop,
+                      bottomColor: badgeBottom,
                     ),
-                    const SizedBox(width: 11),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          ServerNameHero(
-                            id: srv.spi.id,
-                            enabled: heroName,
-                            child: Text(
-                              srv.spi.name,
-                              style: TextStyle(
-                                fontSize: 15,
-                                height: 1.2,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -0.25,
-                                color: p.label,
+                          Row(
+                            children: [
+                              Flexible(
+                                child: ServerNameHero(
+                                  id: srv.spi.id,
+                                  enabled: heroName,
+                                  child: Text(
+                                    srv.spi.name,
+                                    style: TextStyle(
+                                      fontSize: LiquidGlassTheme.rowTitleSize,
+                                      height: 1.2,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: -0.25,
+                                      color: p.label,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                              const SizedBox(width: 7),
+                              Container(
+                                width: 8.5,
+                                height: 8.5,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: dotColor,
+                                  boxShadow: online
+                                      ? [
+                                          BoxShadow(
+                                            color: dotColor.withValues(
+                                              alpha: 0.55,
+                                            ),
+                                            blurRadius: 6,
+                                            spreadRadius: 0.5,
+                                          ),
+                                        ]
+                                      : null,
+                                ),
+                              ),
+                            ],
                           ),
                           if (subtitle.isNotEmpty) ...[
-                            const SizedBox(height: 2),
+                            const SizedBox(height: 3),
                             Text(
                               subtitle,
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 12.5,
                                 height: 1.15,
                                 fontFamily: 'monospace',
                                 color: srv.conn == ServerConn.failed
@@ -542,7 +562,7 @@ class ServerCardLine extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     if (showQuickSsh)
                       _LiquidGlassQuickSshButton(spi: srv.spi)
                     else if (srv.conn.busy)
@@ -558,9 +578,9 @@ class ServerCardLine extends StatelessWidget {
                   ],
                 ),
                 if (showMeters) ...[
-                  const SizedBox(height: 9),
+                  const SizedBox(height: 10),
                   Padding(
-                    padding: const EdgeInsets.only(left: 20),
+                    padding: const EdgeInsets.only(left: 48),
                     child: Row(
                       children: [
                         Expanded(
@@ -573,14 +593,14 @@ class ServerCardLine extends StatelessWidget {
                             stale: stale != null,
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 14),
                         Expanded(
                           child: _liquidGlassMeter(
                             context,
                             palette: p,
                             label: shortMetricName(libL10n.memory),
                             metric: mem,
-                            color: p.indigo,
+                            color: p.green,
                             stale: stale != null,
                           ),
                         ),
@@ -591,7 +611,7 @@ class ServerCardLine extends StatelessWidget {
                     (srv.conn.busy || srv.conn == ServerConn.failed)) ...[
                   const SizedBox(height: 4),
                   Padding(
-                    padding: const EdgeInsets.only(left: 20),
+                    padding: const EdgeInsets.only(left: 48),
                     child: _lineMiddle(),
                   ),
                 ],
@@ -1052,10 +1072,10 @@ class _LiquidGlassQuickSshButton extends ConsumerWidget {
             ref.read(homeTabRequestProvider.notifier).go(AppTab.ssh);
           },
           child: LiquidGlassCapsule(
-            width: 34,
-            height: 34,
+            width: 38,
+            height: 38,
             child: Center(
-              child: Icon(Icons.terminal_rounded, size: 17, color: p.blue),
+              child: Icon(Icons.terminal_rounded, size: 20, color: p.blue),
             ),
           ),
         ),

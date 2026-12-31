@@ -27,7 +27,7 @@ class LiquidGlassHostsTopBar extends ConsumerWidget
     required this.onAddTap,
   });
 
-  static const double height = 48.0;
+  static const double height = 52.0;
 
   final VoidCallback onStatusTap;
   final VoidCallback onMoreTap;
@@ -64,8 +64,8 @@ class LiquidGlassHostsTopBar extends ConsumerWidget
           child: Row(
             children: [
               LiquidGlassControl(
-                height: 34,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
                 onTap: () {
                   unawaited(HapticFeedback.selectionClick());
                   onStatusTap();
@@ -74,31 +74,31 @@ class LiquidGlassHostsTopBar extends ConsumerWidget
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      width: 8,
-                      height: 8,
+                      width: 9,
+                      height: 9,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: dotColor,
                         boxShadow: hasOnline
                             ? [
                                 BoxShadow(
-                                  color: dotColor.withValues(alpha: 0.60),
-                                  blurRadius: 6,
+                                  color: dotColor.withValues(alpha: 0.65),
+                                  blurRadius: 7,
                                   spreadRadius: 0.5,
                                 ),
                               ]
                             : null,
                       ),
                     ),
-                    const SizedBox(width: 7),
+                    const SizedBox(width: 8),
                     Text(
                       statusLabel,
                       maxLines: 1,
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 13.5,
                         height: 1.15,
-                        fontWeight: FontWeight.w500,
-                        color: p.secondaryLabel,
+                        fontWeight: FontWeight.w600,
+                        color: p.label.withValues(alpha: 0.88),
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
@@ -107,8 +107,8 @@ class LiquidGlassHostsTopBar extends ConsumerWidget
               ),
               const Spacer(),
               LiquidGlassControl(
-                width: 36,
-                height: 36,
+                width: LiquidGlassTheme.topControlSize,
+                height: LiquidGlassTheme.topControlSize,
                 tooltip: libL10n.more,
                 onTap: () {
                   unawaited(HapticFeedback.selectionClick());
@@ -116,15 +116,15 @@ class LiquidGlassHostsTopBar extends ConsumerWidget
                 },
                 child: Icon(
                   Icons.more_horiz_rounded,
-                  size: 19,
-                  color: p.secondaryLabel,
+                  size: 22,
+                  color: p.label,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Builder(
                 builder: (btnCtx) => LiquidGlassControl(
-                  width: 36,
-                  height: 36,
+                  width: LiquidGlassTheme.topControlSize,
+                  height: LiquidGlassTheme.topControlSize,
                   tooltip: libL10n.add,
                   onTap: () {
                     unawaited(HapticFeedback.lightImpact());
@@ -132,7 +132,7 @@ class LiquidGlassHostsTopBar extends ConsumerWidget
                   },
                   child: Icon(
                     Icons.add_rounded,
-                    size: 22,
+                    size: 25,
                     color: p.blue,
                   ),
                 ),
@@ -169,7 +169,7 @@ class LiquidGlassHostsHeader extends StatelessWidget {
     final allSelected = currentTag.isEmpty || currentTag == TagSwitcher.kDefaultTag;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -177,21 +177,21 @@ class LiquidGlassHostsHeader extends StatelessWidget {
           Text(
             l10n.hostsTab,
             style: TextStyle(
-              fontSize: 28,
-              height: 1.15,
+              fontSize: LiquidGlassTheme.largeTitleSize,
+              height: 1.12,
               fontWeight: FontWeight.w700,
-              letterSpacing: -0.6,
+              letterSpacing: -0.7,
               color: p.label,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           LiquidGlassSearchPill(
             controller: search.text,
             hint: l10n.searchHostsPlaceholder,
             onChanged: (v) => search.value = v.isEmpty ? null : v,
             onClear: search.end,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.none,
@@ -227,9 +227,8 @@ class LiquidGlassHostsHeader extends StatelessWidget {
   }
 }
 
-/// Inset-grouped 22pt Liquid Glass "Quick Assets" section (`SSH 密钥` &
-/// `代码片段`) displayed below the Hosts list / empty hero card, matching the
-/// approved iOS 26 redesign mockup.
+/// Inset-grouped 24pt "Quick Assets" section (`SSH 密钥` & `代码片段`)
+/// displayed below the Hosts list / empty hero card.
 class LiquidGlassQuickAssetsCard extends ConsumerWidget {
   const LiquidGlassQuickAssetsCard({super.key});
 
@@ -255,56 +254,38 @@ class LiquidGlassQuickAssetsCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = LiquidGlassTheme.paletteOf(context);
     final keyCount = ref.watch(privateKeyProvider.select((s) => s.keys.length));
     final snippetCount = ref.watch(
       snippetProvider.select((s) => s.snippets.length),
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 0, 10, 7),
-            child: Text(
-              l10n.quickAssets,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w500,
-                letterSpacing: 0.2,
-                color: p.secondaryLabel,
+          LiquidGlassSectionHeader(l10n.quickAssets),
+          LiquidGlassGroupedCard(
+            dividerIndent: 64,
+            children: [
+              _QuickAssetTile(
+                icon: Icons.vpn_key_rounded,
+                badgeTop: const Color(0xFFF8CA45),
+                badgeBottom: const Color(0xFFE39B16),
+                title: l10n.privateKey,
+                count: '$keyCount',
+                onTap: () => _openKeys(context),
               ),
-            ),
-          ),
-          LiquidGlassCard(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _QuickAssetTile(
-                  icon: Icons.vpn_key_rounded,
-                  badgeColor: p.orange,
-                  title: l10n.privateKey,
-                  count: '$keyCount',
-                  onTap: () => _openKeys(context),
-                ),
-                Divider(
-                  height: 0.5,
-                  thickness: 0.5,
-                  indent: 56,
-                  color: p.hairline,
-                ),
-                _QuickAssetTile(
-                  icon: Icons.code_rounded,
-                  badgeColor: p.indigo,
-                  title: libL10n.snippet,
-                  count: '$snippetCount',
-                  onTap: () => _openSnippets(context),
-                ),
-              ],
-            ),
+              _QuickAssetTile(
+                icon: Icons.code_rounded,
+                badgeTop: const Color(0xFFE76DC3),
+                badgeBottom: const Color(0xFFC23F9B),
+                title: libL10n.snippet,
+                count: '$snippetCount',
+                onTap: () => _openSnippets(context),
+              ),
+            ],
           ),
         ],
       ),
@@ -315,14 +296,16 @@ class LiquidGlassQuickAssetsCard extends ConsumerWidget {
 class _QuickAssetTile extends StatelessWidget {
   const _QuickAssetTile({
     required this.icon,
-    required this.badgeColor,
+    required this.badgeTop,
+    required this.badgeBottom,
     required this.title,
     required this.count,
     required this.onTap,
   });
 
   final IconData icon;
-  final Color badgeColor;
+  final Color badgeTop;
+  final Color badgeBottom;
   final String title;
   final String count;
   final VoidCallback onTap;
@@ -332,40 +315,47 @@ class _QuickAssetTile extends StatelessWidget {
     final p = LiquidGlassTheme.paletteOf(context);
     return InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        child: Row(
-          children: [
-            LiquidGlassIconBadge(icon: icon, color: badgeColor),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: -0.2,
-                  color: p.label,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 54),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(
+            children: [
+              LiquidGlassIconBadge(
+                icon: icon,
+                color: badgeTop,
+                bottomColor: badgeBottom,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: LiquidGlassTheme.rowTitleSize,
+                    fontWeight: FontWeight.w400,
+                    letterSpacing: -0.2,
+                    color: p.label,
+                  ),
                 ),
               ),
-            ),
-            Text(
-              count,
-              style: TextStyle(
-                fontSize: 13,
-                color: p.secondaryLabel,
-                fontFeatures: const [FontFeature.tabularFigures()],
+              Text(
+                count,
+                style: TextStyle(
+                  fontSize: 14.5,
+                  color: p.secondaryLabel,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 19,
-              color: p.tertiaryLabel,
-            ),
-          ],
+              const SizedBox(width: 6),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 21,
+                color: p.tertiaryLabel,
+              ),
+            ],
+          ),
         ),
       ),
     );

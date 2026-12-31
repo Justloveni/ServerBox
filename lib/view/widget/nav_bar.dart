@@ -235,9 +235,9 @@ class AppNavBar extends StatelessWidget {
             child: LiquidGlassSurface(
               height: barHeight,
               borderRadius: BorderRadius.circular(barHeight / 2),
-              blurSigma: 28,
+              blurSigma: 30,
               forceDark: darkOverlay,
-              padding: const EdgeInsets.all(4),
+              padding: const EdgeInsets.all(4.5),
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final count = slots.length;
@@ -258,7 +258,7 @@ class AppNavBar extends StatelessWidget {
                           child: IgnorePointer(
                             child: LiquidGlassLensDecoration(
                               borderRadius: BorderRadius.circular(
-                                (barHeight - 8) / 2,
+                                (barHeight - 9) / 2,
                               ),
                               palette: p,
                             ),
@@ -478,7 +478,8 @@ class _LiquidGlassNavTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final item = slot.item;
     final selected = slot.selected;
-    final fg = selected ? palette.blue : palette.secondaryLabel;
+    final iconFg = selected ? palette.blue : palette.dockInactiveIcon;
+    final labelFg = selected ? palette.blue : palette.dockInactiveLabel;
     final corner = item.badge?.call(1) ?? (selected ? item.mark?.call(1) : null);
 
     Widget content = Semantics(
@@ -502,26 +503,26 @@ class _LiquidGlassNavTile extends StatelessWidget {
                     duration: context.motion(const Duration(milliseconds: 220)),
                     curve: Curves.easeOutCubic,
                     child: IconTheme.merge(
-                      data: IconThemeData(size: 21, color: fg),
+                      data: IconThemeData(size: 26, color: iconFg),
                       child: selected ? item.selectedIcon : item.icon,
                     ),
                   ),
                   if (corner != null)
-                    Positioned(top: -5, right: -10, child: corner),
+                    Positioned(top: -4, right: -10, child: corner),
                 ],
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 3),
               Text(
                 item.label,
                 maxLines: 1,
                 softWrap: false,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 11,
                   height: 1.15,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   letterSpacing: -0.1,
-                  color: fg,
+                  color: labelFg,
                 ),
               ),
             ],

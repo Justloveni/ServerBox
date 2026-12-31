@@ -28,7 +28,10 @@ extension _HomePageTabs on _HomePageState {
           child: ExcludeFocus(excluding: selected != index, child: child!),
         ),
         child: NestedNavigator(
-          observers: [AgentScreen.tabObserver(_tabs[index])],
+          observers: [
+            AgentScreen.tabObserver(_tabs[index]),
+            _tabDepthObserverFor(_tabs[index]),
+          ],
           // The top inset lands on the tab's own content and not on the
           // navigator around it, which is the whole point: a page pushed
           // here is a sibling route, outside this `SafeArea`, so it reaches
@@ -104,9 +107,17 @@ extension _HomePageTabs on _HomePageState {
     // one has to put them away, which is the same move as picking the tab you
     // were already on — once what they hold agreed to go.
     if (_settingsOpen) {
+      final liquidGlass = LiquidGlassTheme.isActive(context);
+      if (liquidGlass && _selectIndex.value != index) {
+        _selectIndex.value = index;
+        _rememberTab(index);
+        _switchingPage = true;
+        if (_pageController.hasClients) _pageController.jumpToPage(index);
+        _switchingPage = false;
+      }
       unawaited(
         _closeSettings().then((left) {
-          if (left && mounted) _onDestinationSelected(index);
+          if (left && mounted && !liquidGlass) _onDestinationSelected(index);
         }),
       );
       return;

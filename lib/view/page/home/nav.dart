@@ -124,6 +124,18 @@ extension _HomePageStrip on _HomePageState {
             : null;
 
         if (liquidGlass) {
+          Widget? glassIconFor(AppTab tab) => switch (tab) {
+            AppTab.server => const LiquidGlassTabIcon(
+              kind: LiquidGlassTabIconKind.hosts,
+            ),
+            AppTab.ssh => const LiquidGlassTabIcon(
+              kind: LiquidGlassTabIconKind.terminal,
+            ),
+            AppTab.file => const LiquidGlassTabIcon(
+              kind: LiquidGlassTabIconKind.files,
+            ),
+            _ => null,
+          };
           return AppNavBar(
             key: _navKey,
             selectedIndex: _settingsOpen ? -1 : _selectIndex.value,
@@ -132,12 +144,18 @@ extension _HomePageStrip on _HomePageState {
                 tab.navRailItem(
                   onMenu: _navMenuFor(tab),
                   labelOverride: tab == AppTab.server ? l10n.hostsTab : null,
+                  iconOverride: glassIconFor(tab),
+                  selectedIconOverride: glassIconFor(tab),
                 ),
             ],
             onSelected: _onDestinationSelected,
             settingsItem: NavRailItem(
-              icon: const ThemedIcon(Icons.settings_outlined),
-              selectedIcon: const ThemedIcon(Icons.settings),
+              icon: const LiquidGlassTabIcon(
+                kind: LiquidGlassTabIconKind.settings,
+              ),
+              selectedIcon: const LiquidGlassTabIcon(
+                kind: LiquidGlassTabIconKind.settings,
+              ),
               label: libL10n.setting,
             ),
             settingsSelected: _settingsOpen,

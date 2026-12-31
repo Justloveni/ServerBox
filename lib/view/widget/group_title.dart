@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:fl_lib/fl_lib.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 
 /// The heading over a group of rows: a name, a rule to where the group ends,
 /// and optionally what the group currently says.
@@ -38,6 +39,66 @@ class GroupTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (LiquidGlassTheme.isActive(context)) {
+      final p = LiquidGlassTheme.paletteOf(context);
+      final titleStyle = TextStyle(
+        fontSize: 13.5,
+        fontWeight: FontWeight.w500,
+        letterSpacing: -0.1,
+        color: onTap == null ? p.secondaryLabel : p.blue,
+      );
+      final row = Row(
+        children: [
+          Flexible(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: titleStyle,
+            ),
+          ),
+          if (onTap != null) ...[
+            const SizedBox(width: _tapGap),
+            Icon(Icons.north_east, size: _tapIconSize, color: p.blue),
+          ],
+          if (tip case final tip?) ...[
+            const SizedBox(width: _tipGap),
+            TipButton(tip, isMarkdown: true),
+          ],
+          if (right != null) ...[
+            const Spacer(),
+            Text(
+              right!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12.5,
+                color: rightColor ?? p.secondaryLabel,
+              ),
+            ),
+          ],
+        ],
+      );
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+          16,
+          padding.top < 10 ? 8 : 20,
+          16,
+          8,
+        ),
+        child: onTap == null
+            ? row
+            : InkWell(
+                borderRadius: BorderRadius.circular(6),
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: row,
+                ),
+              ),
+      );
+    }
+
     return Padding(
       padding: padding,
       // Measured first, because the rule and the value want opposite things.

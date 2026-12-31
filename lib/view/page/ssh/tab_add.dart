@@ -206,21 +206,21 @@ class _Launchpad extends StatelessWidget {
           final children = <Widget>[
             if (liquidGlassCompact) ...[
               Padding(
-                padding: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.only(top: 6, bottom: 14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
                       libL10n.terminal,
                       style: TextStyle(
-                        fontSize: 28,
-                        height: 1.15,
+                        fontSize: LiquidGlassTheme.largeTitleSize,
+                        height: 1.12,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: -0.6,
+                        letterSpacing: -0.7,
                         color: p.label,
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     LiquidGlassSearchPill(
                       controller: search.text,
                       hint: l10n.searchHostsPlaceholder,

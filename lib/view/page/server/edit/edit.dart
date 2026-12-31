@@ -67,6 +67,8 @@ import 'package:server_box/view/page/server/edit/route_switch_sheet.dart';
 import 'package:server_box/view/page/server/edit/sections.dart';
 import 'package:server_box/view/widget/cert_sheet.dart';
 import 'package:server_box/view/widget/group_title.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 import 'package:server_box/view/widget/route_delete_confirm.dart';
 import 'package:server_box/view/widget/ssh_discovery/view.dart';
 import 'package:server_box/view/widget/tag_manager_sheet.dart';
@@ -409,6 +411,8 @@ class _ServerEditPageState extends ConsumerState<ServerEditPage>
 
   @override
   Widget build(BuildContext context) {
+    final liquidGlass = LiquidGlassTheme.isActive(context);
+    final paintAmbient = LiquidGlassTheme.shouldPaintAmbientBackdrop(context);
     final actions = <Widget>[
       if (spi == null)
         FutureBuilder(
@@ -421,18 +425,251 @@ class _ServerEditPageState extends ConsumerState<ServerEditPage>
       _buildSaveBtn(),
     ];
 
-    return Scaffold(
-      appBar: CustomAppBar(title: Text(libL10n.edit), actions: actions),
+    final scaffold = Scaffold(
+      backgroundColor: paintAmbient ? Colors.transparent : null,
+      appBar: liquidGlass
+          ? _buildLiquidGlassAppBar(context)
+          : CustomAppBar(title: Text(libL10n.edit), actions: actions),
       body: GestureDetector(
         onTap: () => _focusScope.unfocus(),
         child: _buildForm(),
+      ),
+    );
+    return LiquidGlassAmbientBackdrop(enabled: paintAmbient, child: scaffold);
+  }
+
+  PreferredSizeWidget _buildLiquidGlassAppBar(BuildContext context) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    return PreferredSize(
+      preferredSize: const Size.fromHeight(54),
+      child: WindowControlsInset(
+        safeArea: true,
+        child: SizedBox(
+          height: 54,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                LiquidGlassControl(
+                  width: LiquidGlassTheme.topControlSize,
+                  height: LiquidGlassTheme.topControlSize,
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  onTap: () => Navigator.of(context).maybePop(),
+                  child: Icon(
+                    Icons.chevron_left_rounded,
+                    size: 26,
+                    color: p.label,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    libL10n.edit,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 17.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.3,
+                      color: p.label,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (spi == null)
+                  FutureBuilder<bool>(
+                    future: _discoverable,
+                    builder: (_, snap) {
+                      if (snap.data != true) return const SizedBox.shrink();
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: LiquidGlassControl(
+                          width: 38,
+                          height: 38,
+                          tooltip: l10n.discoverSshServers,
+                          onTap: _onTapDiscover,
+                          child: Icon(
+                            Icons.radar_rounded,
+                            size: 20,
+                            color: p.label,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                if (spi != null)
+                  _saving.listenVal(
+                    (saving) => Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: LiquidGlassControl(
+                        width: 38,
+                        height: 38,
+                        tooltip: libL10n.delete,
+                        onTap: saving
+                            ? null
+                            : () async {
+                                if (_saving.value) return;
+                                final cur = spi;
+                                if (cur == null) return;
+                                _saving.value = true;
+                                try {
+                                  final deleted = await confirmAndDeleteServers(
+                                    context,
+                                    ref,
+                                    [cur],
+                                  );
+                                  if (!deleted || !mounted) return;
+                                  context.pop(true);
+                                } finally {
+                                  if (mounted) _saving.value = false;
+                                }
+                              },
+                        child: Icon(
+                          Icons.delete_outline_rounded,
+                          size: 20,
+                          color: saving ? p.tertiaryLabel : p.red,
+                        ),
+                      ),
+                    ),
+                  ),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _onSave,
+                  child: Container(
+                    height: 38,
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    decoration: BoxDecoration(
+                      color: p.blue,
+                      borderRadius: BorderRadius.circular(19),
+                    ),
+                    child: Text(
+                      libL10n.save,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
 
   static const _kTwoColumnWidth = 920.0;
 
+  Widget _buildLiquidGlassBasicCard(BuildContext context) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    return LiquidGlassGroupedCard(
+      dividerIndent: 16,
+      children: [
+        LiquidGlassFormInputRow(
+          label: libL10n.name,
+          controller: _nameController,
+          focusNode: _nameFocus,
+          keyboardType: TextInputType.text,
+          hint: libL10n.example,
+          autoCorrect: true,
+          enableSuggestions: true,
+          onSubmitted: (_) => _focusScope.unfocus(),
+        ),
+        _tags.listenVal((selectedTags) {
+          final sorted = selectedTags.toList()..sort();
+          return InkWell(
+            onTap: () => unawaited(_onEditTags(context)),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 52),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                child: Row(
+                  children: [
+                    Text(
+                      libL10n.tag,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w400,
+                        color: p.label,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: Wrap(
+                          alignment: WrapAlignment.end,
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final tag in sorted)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: p.blue.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  tag,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: p.blue,
+                                  ),
+                                ),
+                              ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: p.isDark
+                                    ? Colors.white.withValues(alpha: 0.08)
+                                    : Colors.black.withValues(alpha: 0.06),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                '+ ${libL10n.add}',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: p.secondaryLabel,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: p.tertiaryLabel,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
   Widget _buildForm() {
+    final liquidGlass = LiquidGlassTheme.isActive(context);
     final servers = ref.watch(serversProvider);
     final routeNodes = ref.watch(routeNodesProvider);
     ref.watch(routeCredentialsProvider);
@@ -458,19 +695,23 @@ class _ServerEditPageState extends ConsumerState<ServerEditPage>
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Input(
-          controller: _nameController,
-          type: TextInputType.text,
-          node: _nameFocus,
-          onSubmitted: (_) => _focusScope.unfocus(),
-          hint: libL10n.example,
-          label: libL10n.name,
-          icon: BoxIcons.bx_rename,
-          obscureText: false,
-          autoCorrect: true,
-          suggestion: true,
-        ),
-        tagTile,
+        if (liquidGlass)
+          _buildLiquidGlassBasicCard(context)
+        else ...[
+          Input(
+            controller: _nameController,
+            type: TextInputType.text,
+            node: _nameFocus,
+            onSubmitted: (_) => _focusScope.unfocus(),
+            hint: libL10n.example,
+            label: libL10n.name,
+            icon: BoxIcons.bx_rename,
+            obscureText: false,
+            autoCorrect: true,
+            suggestion: true,
+          ),
+          tagTile,
+        ],
         _buildConnectionSection(otherIsLocal: otherIsLocal),
       ],
     );
@@ -495,10 +736,12 @@ class _ServerEditPageState extends ConsumerState<ServerEditPage>
               final twoColumn = cons.maxWidth >= _kTwoColumnWidth;
               return SingleChildScrollView(
                 padding: EdgeInsets.fromLTRB(
-                  twoColumn ? 24 : 13,
-                  twoColumn ? 12 : 7,
-                  twoColumn ? 24 : 13,
-                  34,
+                  twoColumn ? 24 : (liquidGlass ? 16 : 13),
+                  twoColumn ? 12 : (liquidGlass ? 10 : 7),
+                  twoColumn ? 24 : (liquidGlass ? 16 : 13),
+                  liquidGlass
+                      ? 44 + MediaQuery.paddingOf(context).bottom
+                      : 34,
                 ),
                 child: Center(
                   child: ConstrainedBox(

@@ -1066,43 +1066,44 @@ class _PickPage extends ConsumerWidget {
         Text(
           libL10n.file,
           style: TextStyle(
-            fontSize: 28,
-            height: 1.15,
+            fontSize: LiquidGlassTheme.largeTitleSize,
+            height: 1.12,
             fontWeight: FontWeight.w700,
-            letterSpacing: -0.6,
+            letterSpacing: -0.7,
             color: p.label,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         LiquidGlassSearchPill(
           controller: search.text,
           hint: l10n.searchHostsPlaceholder,
           onChanged: (v) => search.value = v.isEmpty ? null : v,
           onClear: search.end,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 18),
         if (needle.isNotEmpty && found.isEmpty)
           LiquidGlassCard(
-            padding: const EdgeInsets.fromLTRB(20, 26, 20, 22),
+            padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                LiquidGlassIconBadge(
+                const LiquidGlassIconBadge(
                   icon: Icons.search_off_rounded,
-                  color: p.indigo,
-                  size: 48,
-                  iconSize: 24,
+                  color: Color(0xFF8B7BFF),
+                  bottomColor: Color(0xFF5B46E6),
+                  size: 54,
+                  iconSize: 28,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 Text(
                   needle,
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: 17,
                     fontWeight: FontWeight.w600,
                     color: p.label,
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 LiquidGlassPrimaryButton(
                   label: libL10n.clear,
                   onTap: search.end,
@@ -1111,46 +1112,38 @@ class _PickPage extends ConsumerWidget {
             ),
           )
         else
-          LiquidGlassCard(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (needle.isEmpty)
-                  _LiquidGlassFileTargetTile(
-                    leading: LiquidGlassIconBadge(
-                      icon: Icons.folder_rounded,
-                      color: p.blue,
-                      size: 32,
-                      iconSize: 18,
-                    ),
-                    title: libL10n.device,
-                    subtitle: Paths.file,
-                    onTap: onLocal,
+          LiquidGlassGroupedCard(
+            dividerIndent: 64,
+            children: [
+              if (needle.isEmpty)
+                _LiquidGlassFileTargetTile(
+                  leading: const LiquidGlassIconBadge(
+                    icon: Icons.folder_rounded,
+                    color: Color(0xFFF8CA45),
+                    bottomColor: Color(0xFFE39B16),
                   ),
-                for (final (idx, spi) in found.indexed) ...[
-                  if (needle.isEmpty || idx > 0)
-                    Divider(
-                      height: 0.5,
-                      thickness: 0.5,
-                      indent: 60,
-                      color: p.hairline,
-                    ),
-                  _LiquidGlassFileTargetTile(
-                    key: ValueKey(spi.id),
-                    leading: LiquidGlassIconBadge(
-                      icon: Icons.dns_rounded,
-                      color: idx.isEven ? p.teal : p.indigo,
-                      size: 32,
-                      iconSize: 17,
-                    ),
-                    title: spi.name,
-                    subtitle: SpiRouteQuery.displayAddrOf(spi),
-                    monoSubtitle: true,
-                    onTap: () => onServer(spi),
+                  title: libL10n.device,
+                  subtitle: Paths.file,
+                  onTap: onLocal,
+                ),
+              for (final (idx, spi) in found.indexed)
+                _LiquidGlassFileTargetTile(
+                  key: ValueKey(spi.id),
+                  leading: LiquidGlassIconBadge(
+                    icon: Icons.folder_rounded,
+                    color: idx.isEven
+                        ? const Color(0xFF4BB8FF)
+                        : const Color(0xFF4E8EFF),
+                    bottomColor: idx.isEven
+                        ? const Color(0xFF1985E6)
+                        : const Color(0xFF2563EB),
                   ),
-                ],
-              ],
-            ),
+                  title: spi.name,
+                  subtitle: SpiRouteQuery.displayAddrOf(spi),
+                  monoSubtitle: true,
+                  onTap: () => onServer(spi),
+                ),
+            ],
           ),
       ],
     );
@@ -1178,51 +1171,54 @@ class _LiquidGlassFileTargetTile extends StatelessWidget {
     final p = LiquidGlassTheme.paletteOf(context);
     return InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        child: Row(
-          children: [
-            leading,
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      letterSpacing: -0.2,
-                      color: p.label,
-                    ),
-                  ),
-                  if (subtitle.isNotEmpty) ...[
-                    const SizedBox(height: 2),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 58),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+          child: Row(
+            children: [
+              leading,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                     Text(
-                      subtitle,
+                      title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 12,
-                        fontFamily: monoSubtitle ? 'monospace' : null,
-                        color: p.secondaryLabel,
+                        fontSize: LiquidGlassTheme.rowTitleSize,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: -0.2,
+                        color: p.label,
                       ),
                     ),
+                    if (subtitle.isNotEmpty) ...[
+                      const SizedBox(height: 2.5),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontFamily: monoSubtitle ? 'monospace' : null,
+                          color: p.secondaryLabel,
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 19,
-              color: p.tertiaryLabel,
-            ),
-          ],
+              const SizedBox(width: 8),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 21,
+                color: p.tertiaryLabel,
+              ),
+            ],
+          ),
         ),
       ),
     );
