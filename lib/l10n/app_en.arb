@@ -8914,5 +8914,37 @@
   "advancedModules": "Advanced modules",
   "@advancedModules": {
     "description": "Settings group header for toggling optional modules on the bottom tab bar."
+  },
+  "hostsTab": "Hosts",
+  "@hostsTab": {
+    "description": "Short bottom tab and navigation title for the Hosts screen in Liquid Glass mode."
+  },
+  "hostsOnlineSummary": "Online {online} / {total}",
+  "@hostsOnlineSummary": {
+    "description": "Top status pill text showing online host count out of total hosts.",
+    "placeholders": {
+      "online": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "hostsCountEmpty": "0 Hosts",
+  "@hostsCountEmpty": {
+    "description": "Top status pill text when no hosts are configured yet."
+  },
+  "searchHostsPlaceholder": "Search hostname or IP",
+  "@searchHostsPlaceholder": {
+    "description": "Placeholder text inside the Liquid Glass hosts search pill."
+  },
+  "quickAssets": "Quick assets",
+  "@quickAssets": {
+    "description": "Section title for the SSH keys and snippets quick-access card on the Hosts screen."
+  },
+  "newSshHost": "New SSH Host",
+  "@newSshHost": {
+    "description": "Primary button label to add a new SSH host."
   }
 }

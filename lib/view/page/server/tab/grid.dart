@@ -19,11 +19,16 @@ extension _Grid on _ServerPageState {
     return 34;
   }
 
-  EdgeInsets _scrollPadding(BuildContext context) =>
-      MasonryList.kPadding.copyWith(
-        bottom:
-            MasonryList.kPadding.bottom + MediaQuery.paddingOf(context).bottom,
-      );
+  EdgeInsets _scrollPadding(BuildContext context) {
+    final liquidGlass = LiquidGlassTheme.isActive(context);
+    final extraBottom = liquidGlass ? LiquidGlassTheme.navBarClearance : 0.0;
+    return MasonryList.kPadding.copyWith(
+      bottom:
+          MasonryList.kPadding.bottom +
+          MediaQuery.paddingOf(context).bottom +
+          extraBottom,
+    );
+  }
 
   Widget _buildGrid(List<StatusCardItem> filtered, StatusCardItem? openItem) {
     final open = openItem != null;
@@ -275,6 +280,61 @@ extension _Grid on _ServerPageState {
 
     Widget buildList() {
       final groups = spec.groups;
+      final liquidGlassNarrow =
+          LiquidGlassTheme.isActive(context) && !_opensInPlace(context);
+      if (liquidGlassNarrow) {
+        final bottomPad =
+            LiquidGlassTheme.navBarClearance +
+            MediaQuery.paddingOf(context).bottom;
+        return SingleChildScrollView(
+          controller: _scrollController,
+          padding: EdgeInsets.only(bottom: bottomPad),
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildLiquidGlassHostsHeader(),
+              if (groups == null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: _buildMasonry(
+                    spec.filtered,
+                    scrollable: false,
+                    rest: rest,
+                    cons: cons,
+                    density: density,
+                    spec: spec,
+                  ),
+                )
+              else
+                for (final (at, group) in groups.indexed) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: ServerGroupHeading(
+                      label: group.label,
+                      items: group.items,
+                      first: at == 0,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: _buildMasonry(
+                      group.items,
+                      scrollable: false,
+                      rest: rest,
+                      cons: cons,
+                      density: density,
+                      spec: spec,
+                    ),
+                  ),
+                ],
+              const LiquidGlassQuickAssetsCard(),
+            ],
+          ),
+        );
+      }
+
       if (groups == null) {
         return _buildMasonry(
           spec.filtered,

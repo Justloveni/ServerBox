@@ -1,5 +1,6 @@
 import 'package:fl_lib/fl_lib.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 
 /// The filter field over an admin list (processes, services, scheduled tasks),
 /// styled by the theme's `ComponentStyles.search` as the settings search is.
@@ -47,20 +48,28 @@ class SearchPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final style = ComponentStyles.of(context).search;
-    final iconColor = style.iconColor ?? UIs.textGrey.color;
+    final liquidGlass = LiquidGlassTheme.isActive(context);
+    final p = liquidGlass ? LiquidGlassTheme.paletteOf(context) : null;
+    final iconColor = style.iconColor ?? p?.secondaryLabel ?? UIs.textGrey.color;
     final text = TextStyle(
-      fontSize: compact ? 12.5 : 13,
+      fontSize: compact ? 12.5 : (liquidGlass ? 14.5 : 13),
       height: 1,
-      color: style.textColor,
+      color: style.textColor ?? p?.label,
     );
 
     return Material(
-      shape: style.shape(const StadiumBorder()),
-      color: style.backgroundColor ?? scheme.surfaceContainer,
+      shape: liquidGlass
+          ? StadiumBorder(
+              side: BorderSide(color: p!.cardBorder, width: 0.85),
+            )
+          : style.shape(const StadiumBorder()),
+      color: liquidGlass
+          ? p!.fieldBg
+          : (style.backgroundColor ?? scheme.surfaceContainer),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          minHeight: style.height ?? (compact ? 30 : 36),
+          minHeight: style.height ?? (compact ? 30 : (liquidGlass ? 40 : 36)),
         ),
         child: Padding(
           padding:

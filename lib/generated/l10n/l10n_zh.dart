@@ -7085,6 +7085,26 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get advancedModules => '进阶模块';
+
+  @override
+  String get hostsTab => '主机';
+
+  @override
+  String hostsOnlineSummary(int online, int total) {
+    return '在线 $online / $total';
+  }
+
+  @override
+  String get hostsCountEmpty => '0 台主机';
+
+  @override
+  String get searchHostsPlaceholder => '搜索主机名或 IP';
+
+  @override
+  String get quickAssets => '快捷资产';
+
+  @override
+  String get newSshHost => '新建 SSH 主机';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14173,4 +14193,24 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get advancedModules => '進階模組';
+
+  @override
+  String get hostsTab => '主機';
+
+  @override
+  String hostsOnlineSummary(int online, int total) {
+    return '線上 $online / $total';
+  }
+
+  @override
+  String get hostsCountEmpty => '0 台主機';
+
+  @override
+  String get searchHostsPlaceholder => '搜尋主機名稱或 IP';
+
+  @override
+  String get quickAssets => '快捷資產';
+
+  @override
+  String get newSshHost => '新增 SSH 主機';
 }

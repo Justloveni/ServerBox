@@ -235,9 +235,9 @@ class AppNavBar extends StatelessWidget {
             child: LiquidGlassSurface(
               height: barHeight,
               borderRadius: BorderRadius.circular(barHeight / 2),
-              blurSigma: 26,
+              blurSigma: 28,
               forceDark: darkOverlay,
-              padding: const EdgeInsets.all(5),
+              padding: const EdgeInsets.all(4),
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final count = slots.length;
@@ -256,30 +256,11 @@ class AppNavBar extends StatelessWidget {
                           bottom: 0,
                           width: slotWidth,
                           child: IgnorePointer(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(
-                                  (barHeight - 10) / 2,
-                                ),
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [p.lensTop, p.lensBottom],
-                                ),
-                                border: Border.all(
-                                  color: p.lensSpecular,
-                                  width: 0.9,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: p.blue.withValues(
-                                      alpha: p.isDark ? 0.16 : 0.10,
-                                    ),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
+                            child: LiquidGlassLensDecoration(
+                              borderRadius: BorderRadius.circular(
+                                (barHeight - 8) / 2,
                               ),
+                              palette: p,
                             ),
                           ),
                         ),

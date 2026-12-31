@@ -72,6 +72,7 @@ import 'package:server_box/view/page/server/tab/empty.dart';
 import 'package:server_box/view/page/server/tab/full_screen_controller.dart';
 import 'package:server_box/view/page/server/tab/func_bar.dart';
 import 'package:server_box/view/page/server/tab/group_heading.dart';
+import 'package:server_box/view/page/server/tab/liquid_glass_hosts.dart';
 import 'package:server_box/view/page/server/tab/selection_bar.dart';
 import 'package:server_box/view/page/server/tab/strip.dart';
 import 'package:server_box/view/page/server/text_scale.dart';
@@ -1052,10 +1053,25 @@ class _ServerPageState extends ConsumerState<ServerPage>
     );
   }
 
+  Widget _buildLiquidGlassHostsHeader() {
+    return ListenableBuilder(
+      listenable: Listenable.merge([_tags, _tag]),
+      builder: (_, _) => LiquidGlassHostsHeader(
+        search: _search,
+        tags: _tags.value,
+        currentTag: _tag.value,
+        onSelectTag: (next) => _tag.value = next,
+        onManageTags: () => unawaited(_showTagSheet()),
+      ),
+    );
+  }
+
   Widget _buildEmptyWithNotice() {
     final (signedIn, error, isLoading) = ref.watch(
       uptimerProvider.select((s) => (s.signedIn, s.error, s.isLoading)),
     );
+    final liquidGlass =
+        LiquidGlassTheme.isActive(context) && !_opensInPlace(context);
     final empty = ServerListEmpty(
       query: _search.needle,
       tag: _tag.value,
@@ -1066,7 +1082,44 @@ class _ServerPageState extends ConsumerState<ServerPage>
         _kinds.value = const {};
       },
       onAdd: _onTapAddServer,
+      onAddManual: liquidGlass
+          ? () => unawaited(addServer(context, ref, AddServerWay.manual))
+          : null,
+      onAddQr: liquidGlass && AddServerWay.qr.available
+          ? () => unawaited(addServer(context, ref, AddServerWay.qr))
+          : null,
+      onAddFile: liquidGlass
+          ? () => unawaited(addServer(context, ref, AddServerWay.file))
+          : null,
     );
+
+    if (liquidGlass) {
+      final bottomPad =
+          LiquidGlassTheme.navBarClearance +
+          MediaQuery.paddingOf(context).bottom;
+      return SingleChildScrollView(
+        key: empty.key,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.only(bottom: bottomPad),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildLiquidGlassHostsHeader(),
+            if (signedIn && error != null)
+              UptimerSyncErrorBanner(
+                error: error,
+                loading: isLoading,
+                onRetry: () => unawaited(
+                  ref.read(uptimerProvider.notifier).refresh(force: true),
+                ),
+              ),
+            empty,
+            const LiquidGlassQuickAssetsCard(),
+          ],
+        ),
+      );
+    }
+
     if (!signedIn || error == null) {
       return empty;
     }

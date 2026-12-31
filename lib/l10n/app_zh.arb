@@ -2099,5 +2099,11 @@
   "checkingUpdate": "检查中…",
   "iosLiquidGlass": "液态玻璃界面",
   "iosMinimalHostList": "极简主机列表",
-  "advancedModules": "进阶模块"
+  "advancedModules": "进阶模块",
+  "hostsTab": "主机",
+  "hostsOnlineSummary": "在线 {online} / {total}",
+  "hostsCountEmpty": "0 台主机",
+  "searchHostsPlaceholder": "搜索主机名或 IP",
+  "quickAssets": "快捷资产",
+  "newSshHost": "新建 SSH 主机"
 }

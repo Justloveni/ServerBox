@@ -181,6 +181,8 @@ class _Launchpad extends StatelessWidget {
 
         final hasDevice = LocalShellBackend.isSupported || Rootfs.isAvailable;
         final unfiltered = needle.isEmpty && isAllTagFilter(filtered.activeTag);
+        final liquidGlassCompact =
+            compact && LiquidGlassTheme.isActive(context);
 
         return sessions.listenSessions(() {
           final running = sessions.tabs;
@@ -188,7 +190,8 @@ class _Launchpad extends StatelessWidget {
           final showRunning = compact && running.isNotEmpty && unfiltered;
           final showDevice = hasDevice && unfiltered;
 
-          if (filtered.servers.isEmpty &&
+          if (!liquidGlassCompact &&
+              filtered.servers.isEmpty &&
               !showRunning &&
               !showDevice &&
               filtered.tags.isEmpty &&
@@ -199,7 +202,35 @@ class _Launchpad extends StatelessWidget {
             );
           }
 
+          final p = LiquidGlassTheme.paletteOf(context);
           final children = <Widget>[
+            if (liquidGlassCompact) ...[
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      libL10n.terminal,
+                      style: TextStyle(
+                        fontSize: 28,
+                        height: 1.15,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.6,
+                        color: p.label,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    LiquidGlassSearchPill(
+                      controller: search.text,
+                      hint: l10n.searchHostsPlaceholder,
+                      onChanged: (v) => search.value = v.isEmpty ? null : v,
+                      onClear: search.end,
+                    ),
+                  ],
+                ),
+              ),
+            ],
             if (showRunning) ...[
               GroupTitle(
                 libL10n.running,
@@ -249,13 +280,17 @@ class _Launchpad extends StatelessWidget {
                   ),
                 ),
               if (filtered.servers.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 24),
-                  child: EmptyPane(
-                    icon: needle.isEmpty ? Icons.dns_outlined : Icons.search_off,
-                    label: needle.isEmpty ? null : needle,
-                  ),
-                )
+                liquidGlassCompact
+                    ? _buildLiquidGlassEmptyCard(context, needle)
+                    : Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        child: EmptyPane(
+                          icon: needle.isEmpty
+                              ? Icons.dns_outlined
+                              : Icons.search_off,
+                          label: needle.isEmpty ? null : needle,
+                        ),
+                      )
               else if (compact)
                 _GroupedCardList(
                   children: [
@@ -275,13 +310,22 @@ class _Launchpad extends StatelessWidget {
                 )
               else
                 _buildWideServerGrid(context, filtered.servers, liveCounts),
-            ],
+            ] else if (liquidGlassCompact && !showRunning && !showDevice)
+              _buildLiquidGlassEmptyCard(context, needle),
           ];
 
+          final bottomExtra = liquidGlassCompact
+              ? LiquidGlassTheme.navBarClearance
+              : 0.0;
           return ListView(
             padding: context.padBottom(
               compact
-                  ? const EdgeInsets.fromLTRB(14, 12, 14, 20)
+                  ? EdgeInsets.fromLTRB(
+                      liquidGlassCompact ? 16 : 14,
+                      liquidGlassCompact ? 4 : 12,
+                      liquidGlassCompact ? 16 : 14,
+                      20 + bottomExtra,
+                    )
                   : const EdgeInsets.fromLTRB(28, 28, 28, 32),
             ),
             children: [
@@ -301,6 +345,58 @@ class _Launchpad extends StatelessWidget {
           );
         });
         },
+      ),
+    );
+  }
+
+  Widget _buildLiquidGlassEmptyCard(BuildContext context, String needle) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    return LiquidGlassCard(
+      padding: const EdgeInsets.fromLTRB(20, 26, 20, 22),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          LiquidGlassIconBadge(
+            icon: needle.isEmpty
+                ? Icons.terminal_rounded
+                : Icons.search_off_rounded,
+            color: needle.isEmpty ? p.blue : p.indigo,
+            size: 50,
+            iconSize: 25,
+          ),
+          const SizedBox(height: 14),
+          Text(
+            needle.isEmpty ? l10n.serverTabEmpty : needle,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 16.5,
+              fontWeight: FontWeight.w600,
+              color: p.label,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            needle.isEmpty ? l10n.addServerTip : l10n.searchServerTip,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.4,
+              color: p.secondaryLabel,
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (needle.isNotEmpty)
+            LiquidGlassPrimaryButton(
+              label: libL10n.clear,
+              onTap: search.end,
+            )
+          else
+            LiquidGlassPrimaryButton(
+              icon: Icons.add_rounded,
+              label: l10n.newSshHost,
+              onTap: () => ServerEditPage.route.go(context),
+            ),
+        ],
       ),
     );
   }
@@ -1389,30 +1485,34 @@ final class _GroupedCardList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hairline = Hairline.color(context);
+    final liquidGlass = LiquidGlassTheme.isActive(context);
+    final hairline = liquidGlass
+        ? LiquidGlassTheme.paletteOf(context).hairline
+        : Hairline.color(context);
+    final column = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0)
+            Divider(
+              height: Hairline.thickness,
+              thickness: Hairline.thickness,
+              indent: liquidGlass ? 54 : 0,
+              color: hairline,
+            ),
+          children[i],
+        ],
+      ],
+    );
     return ListTileTheme.merge(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 13),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14),
       horizontalTitleGap: 11,
       minLeadingWidth: 0,
       minVerticalPadding: 7,
-      minTileHeight: 44,
-      child: CardX(
-        margin: EdgeInsets.zero,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < children.length; i++) ...[
-              if (i > 0)
-                Divider(
-                  height: Hairline.thickness,
-                  thickness: Hairline.thickness,
-                  color: hairline,
-                ),
-              children[i],
-            ],
-          ],
-        ),
-      ),
+      minTileHeight: 46,
+      child: liquidGlass
+          ? LiquidGlassCard(child: column)
+          : CardX(margin: EdgeInsets.zero, child: column),
     );
   }
 }

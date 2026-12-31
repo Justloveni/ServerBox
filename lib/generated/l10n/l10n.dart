@@ -12736,6 +12736,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Advanced modules'**
   String get advancedModules;
+
+  /// Short bottom tab and navigation title for the Hosts screen in Liquid Glass mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosts'**
+  String get hostsTab;
+
+  /// Top status pill text showing online host count out of total hosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Online {online} / {total}'**
+  String hostsOnlineSummary(int online, int total);
+
+  /// Top status pill text when no hosts are configured yet.
+  ///
+  /// In en, this message translates to:
+  /// **'0 Hosts'**
+  String get hostsCountEmpty;
+
+  /// Placeholder text inside the Liquid Glass hosts search pill.
+  ///
+  /// In en, this message translates to:
+  /// **'Search hostname or IP'**
+  String get searchHostsPlaceholder;
+
+  /// Section title for the SSH keys and snippets quick-access card on the Hosts screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick assets'**
+  String get quickAssets;
+
+  /// Primary button label to add a new SSH host.
+  ///
+  /// In en, this message translates to:
+  /// **'New SSH Host'**
+  String get newSshHost;
 }
 
 class _AppLocalizationsDelegate

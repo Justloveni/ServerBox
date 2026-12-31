@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:server_box/core/extension/context/locale.dart';
 import 'package:server_box/data/model/app/tag_entry.dart';
 import 'package:server_box/data/model/status/card_item.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 import 'package:server_box/view/widget/tag_switcher.dart';
 
 /// What the page shows with no cards on it, which is three different
@@ -31,6 +33,9 @@ class ServerListEmpty extends StatelessWidget {
     required this.onClearSearch,
     required this.onClearFilter,
     required this.onAdd,
+    this.onAddManual,
+    this.onAddQr,
+    this.onAddFile,
   }) : super(
          key: ValueKey(
            query.isNotEmpty
@@ -61,8 +66,17 @@ class ServerListEmpty extends StatelessWidget {
   /// the button, which is what the choices drop from.
   final ValueChanged<BuildContext> onAdd;
 
+  /// Optional direct shortcuts shown inside the Liquid Glass empty hero card.
+  final VoidCallback? onAddManual;
+  final VoidCallback? onAddQr;
+  final VoidCallback? onAddFile;
+
   @override
   Widget build(BuildContext context) {
+    if (LiquidGlassTheme.isActive(context)) {
+      return _buildLiquidGlassEmpty(context);
+    }
+
     if (query.isNotEmpty) {
       return EmptyPane(
         icon: Icons.search_off,
@@ -102,6 +116,222 @@ class ServerListEmpty extends StatelessWidget {
       label: l10n.addServerTip,
       action: Builder(
         builder: (ctx) => Btn.text(text: libL10n.add, onTap: () => onAdd(ctx)),
+      ),
+    );
+  }
+
+  Widget _buildLiquidGlassEmpty(BuildContext context) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    if (query.isNotEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: LiquidGlassCard(
+          padding: const EdgeInsets.fromLTRB(20, 26, 20, 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              LiquidGlassIconBadge(
+                icon: Icons.search_off_rounded,
+                color: p.indigo,
+                size: 50,
+                iconSize: 25,
+              ),
+              const SizedBox(height: 14),
+              Text(
+                query,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w600,
+                  color: p.label,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                l10n.searchServerTip,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.4,
+                  color: p.secondaryLabel,
+                ),
+              ),
+              const SizedBox(height: 16),
+              LiquidGlassPrimaryButton(
+                label: libL10n.clear,
+                onTap: onClearSearch,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (tag.isNotEmpty || kinds.isNotEmpty) {
+      final ungrouped = isUngroupedTagFilter(tag);
+      final kindText = kinds.isEmpty ? null : formatStatusCardKinds(kinds);
+      final tagText = tag.isEmpty
+          ? null
+          : (ungrouped ? l10n.ungrouped : '#$tag');
+      final title = [?tagText, ?kindText].join(' · ');
+      final icon = tagText == null
+          ? (kinds.length == 1 ? kinds.single.icon : Icons.filter_list_rounded)
+          : (ungrouped ? Icons.label_off_outlined : MingCute.hashtag_line);
+      final label = tag.isNotEmpty && !ungrouped && kinds.isEmpty
+          ? l10n.tagEmptyState(tag)
+          : libL10n.empty;
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: LiquidGlassCard(
+          padding: const EdgeInsets.fromLTRB(20, 26, 20, 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              LiquidGlassIconBadge(
+                icon: icon,
+                color: p.teal,
+                size: 50,
+                iconSize: 24,
+              ),
+              const SizedBox(height: 14),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w600,
+                  color: p.label,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.4,
+                  color: p.secondaryLabel,
+                ),
+              ),
+              const SizedBox(height: 16),
+              LiquidGlassPrimaryButton(
+                label: libL10n.clear,
+                onTap: onClearFilter,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: LiquidGlassCard(
+        padding: const EdgeInsets.fromLTRB(20, 28, 20, 22),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            LiquidGlassIconBadge(
+              icon: BoxIcons.bx_server,
+              color: p.blue,
+              size: 54,
+              iconSize: 27,
+            ),
+            const SizedBox(height: 14),
+            Text(
+              l10n.serverTabEmpty,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.3,
+                color: p.label,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              l10n.addServerTip,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.45,
+                color: p.secondaryLabel,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Builder(
+              builder: (ctx) => LiquidGlassPrimaryButton(
+                icon: Icons.add_rounded,
+                label: l10n.newSshHost,
+                onTap: onAddManual ?? () => onAdd(ctx),
+              ),
+            ),
+            if (onAddQr != null || onAddFile != null) ...[
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  if (onAddQr != null)
+                    LiquidGlassControl(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 13,
+                        vertical: 7,
+                      ),
+                      onTap: onAddQr,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.qr_code_scanner_rounded,
+                            size: 15,
+                            color: p.blue,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            l10n.shareScanQr,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                              color: p.label,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (onAddFile != null)
+                    LiquidGlassControl(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 13,
+                        vertical: 7,
+                      ),
+                      onTap: onAddFile,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.file_open_outlined,
+                            size: 15,
+                            color: p.teal,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            l10n.shareImportFile,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                              color: p.label,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

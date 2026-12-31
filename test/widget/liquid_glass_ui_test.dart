@@ -16,6 +16,8 @@ import 'package:server_box/data/res/status.dart';
 import 'package:server_box/data/store/stores.dart';
 import 'package:server_box/generated/l10n/l10n.dart';
 import 'package:server_box/view/page/server/card/compact.dart';
+import 'package:server_box/view/page/server/tab/empty.dart';
+import 'package:server_box/view/page/server/tab/liquid_glass_hosts.dart';
 import 'package:server_box/view/page/setting/menu.dart';
 import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
 import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
@@ -290,5 +292,85 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(Stores.setting.homeTabs.fetch(), contains(AppTab.agent));
+  });
+
+  testWidgets('LiquidGlassTheme.applyTheme overrides pink seed with Apple iOS Blue', (
+    tester,
+  ) async {
+    final pinkBase = ThemeData(
+      brightness: Brightness.dark,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: const Color(0xFFFF80AB),
+        brightness: Brightness.dark,
+      ),
+      useMaterial3: true,
+    );
+    final applied = LiquidGlassTheme.applyTheme(
+      pinkBase,
+      enabled: true,
+      hasCustomBackground: false,
+    );
+    expect(applied.colorScheme.primary, LiquidGlassPalette.dark.blue);
+    expect(applied.colorScheme.onPrimary, Colors.white);
+  });
+
+  testWidgets('ServerListEmpty renders translucent LiquidGlassCard without opaque EmptyPane', (
+    tester,
+  ) async {
+    var manualTapped = false;
+    await tester.pumpWidget(
+      wrap(
+        ServerListEmpty(
+          query: '',
+          tag: '',
+          onClearSearch: () {},
+          onClearFilter: () {},
+          onAdd: (_) {},
+          onAddManual: () => manualTapped = true,
+        ),
+        brightness: Brightness.dark,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(EmptyPane), findsNothing);
+    expect(find.byType(LiquidGlassCard), findsOneWidget);
+    expect(find.byType(LiquidGlassPrimaryButton), findsOneWidget);
+
+    await tester.tap(find.byType(LiquidGlassPrimaryButton));
+    await tester.pump();
+    expect(manualTapped, isTrue);
+  });
+
+  testWidgets('LiquidGlassHostsHeader renders Large Hosts title, search pill, and tag filter pills', (
+    tester,
+  ) async {
+    final search = InlineSearchController();
+    addTearDown(search.dispose);
+    var selectedTag = '';
+
+    await tester.pumpWidget(
+      wrap(
+        LiquidGlassHostsHeader(
+          search: search,
+          tags: const ['Prod', 'Home'],
+          currentTag: selectedTag,
+          onSelectTag: (t) => selectedTag = t,
+          onManageTags: () {},
+        ),
+        brightness: Brightness.dark,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hosts'), findsOneWidget);
+    expect(find.byType(LiquidGlassSearchPill), findsOneWidget);
+    expect(find.byType(LiquidGlassTagPill), findsNWidgets(3));
+
+    await tester.enterText(find.byType(TextField), 'tokyo');
+    expect(search.needle, 'tokyo');
+
+    await tester.tap(find.text('Prod'));
+    expect(selectedTag, 'Prod');
   });
 }

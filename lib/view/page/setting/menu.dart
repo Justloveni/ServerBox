@@ -197,14 +197,31 @@ final class SettingsList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final liquidGlass = LiquidGlassTheme.isActive(context);
+    final p = LiquidGlassTheme.paletteOf(context);
     return ListView(
       key: settingsMenuKey,
-      padding: EdgeInsets.symmetric(
-        horizontal: liquidGlass ? 14 : 13,
-        vertical: 8,
+      padding: EdgeInsets.fromLTRB(
+        liquidGlass ? 16 : 13,
+        liquidGlass ? 4 : 8,
+        liquidGlass ? 16 : 13,
+        liquidGlass ? LiquidGlassTheme.navBarClearance : 8,
       ),
       children: [
-        Padding(padding: const EdgeInsets.only(bottom: 9), child: search),
+        if (liquidGlass)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(
+              libL10n.setting,
+              style: TextStyle(
+                fontSize: 28,
+                height: 1.15,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.6,
+                color: p.label,
+              ),
+            ),
+          ),
+        Padding(padding: const EdgeInsets.only(bottom: 10), child: search),
         if (results case final results?)
           results
         else if (liquidGlass)
@@ -257,7 +274,7 @@ final class SettingsList extends StatelessWidget {
         );
       }
       out.add(
-        CardX(
+        LiquidGlassCard(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -384,7 +401,7 @@ class _AdvancedModulesQuickCard extends StatelessWidget {
       listenable: Stores.setting.homeTabs.listenable(),
       builder: (enabledTabs) {
         final enabledSet = enabledTabs.toSet();
-        return CardX(
+        return LiquidGlassCard(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

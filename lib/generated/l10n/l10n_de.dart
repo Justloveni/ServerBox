@@ -7597,4 +7597,24 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get advancedModules => 'Advanced modules';
+
+  @override
+  String get hostsTab => 'Hosts';
+
+  @override
+  String hostsOnlineSummary(int online, int total) {
+    return 'Online $online / $total';
+  }
+
+  @override
+  String get hostsCountEmpty => '0 Hosts';
+
+  @override
+  String get searchHostsPlaceholder => 'Search hostname or IP';
+
+  @override
+  String get quickAssets => 'Quick assets';
+
+  @override
+  String get newSshHost => 'New SSH Host';
 }

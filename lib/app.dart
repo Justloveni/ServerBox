@@ -189,6 +189,17 @@ class _MyAppState extends ConsumerState<MyApp> {
   /// a native view and cannot read it. Deduplicated in [MethodChans].
   void _syncIslandBrandColors(BuildContext ctx) {
     if (!isIOS) return;
+    if (LiquidGlassTheme.isActive(ctx)) {
+      final p = LiquidGlassTheme.paletteOf(ctx);
+      final bg = p.isDark ? const Color(0xFF171D2B) : p.blue;
+      unawaited(
+        MethodChans.setIslandBrandColors(
+          bg.toARGB32(),
+          Colors.white.toARGB32(),
+        ),
+      );
+      return;
+    }
     final scheme = Theme.of(ctx).colorScheme;
     unawaited(
       MethodChans.setIslandBrandColors(

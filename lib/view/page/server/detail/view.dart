@@ -69,6 +69,8 @@ import 'package:server_box/view/page/server/widget/server_func_btns.dart';
 import 'package:server_box/view/page/web_apps/status.dart';
 import 'package:server_box/view/widget/built_from.dart';
 import 'package:server_box/view/widget/connection_trace_sheet.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 import 'package:server_box/view/widget/plugin_server_card.dart';
 import 'package:server_box/view/widget/status/element_flight.dart';
 import 'package:server_box/view/widget/status/sizes.dart';
@@ -559,14 +561,25 @@ class _ServerDetailPageState extends ConsumerState<ServerDetailPage> {
   /// of each would be a page inside a page.
   Widget _hosted(ServerState srv, Widget body) {
     if (widget.bare) return body;
-    return Scaffold(
+    final paintAmbient = LiquidGlassTheme.shouldPaintAmbientBackdrop(context);
+    final liquidGlass = LiquidGlassTheme.isActive(context);
+    final scaffold = Scaffold(
+      backgroundColor: paintAmbient ? Colors.transparent : null,
       // Says the machine's name and nothing about its state, so it is built
       // when that is edited rather than on every poll.
       appBar: PreferredSize(
-        preferredSize: CustomAppBar.calcPreferredSize(),
+        preferredSize: liquidGlass
+            ? const Size.fromHeight(50)
+            : CustomAppBar.calcPreferredSize(),
         child: BuiltFrom(
-          [srv.spi, PaneScope.closeDetailOf(context) != null, context.isDark],
-          builder: (_) => _buildAppBar(srv),
+          [
+            srv.spi,
+            PaneScope.closeDetailOf(context) != null,
+            context.isDark,
+            liquidGlass,
+          ],
+          builder: (_) =>
+              liquidGlass ? _buildLiquidGlassAppBar(srv) : _buildAppBar(srv),
         ),
       ),
       // The tab's body carries this already, and a page pushed on its own is
@@ -575,6 +588,92 @@ class _ServerDetailPageState extends ConsumerState<ServerDetailPage> {
       // its text turned down they were a fifth larger than the rest of the
       // card they were in.
       body: SafeArea(child: ServerTextScale(child: body)),
+    );
+    return LiquidGlassAmbientBackdrop(enabled: paintAmbient, child: scaffold);
+  }
+
+  Widget _buildLiquidGlassAppBar(ServerState srv) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    final closeDetail = PaneScope.closeDetailOf(context);
+    final canPop = closeDetail != null || (ModalRoute.canPopOf(context) ?? false);
+    final actions = ServerPageAction.of(
+      context,
+      srv.spi,
+      onDeleted: context.pop,
+    );
+    return WindowControlsInset(
+      safeArea: true,
+      child: SizedBox(
+        height: 50,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            children: [
+              if (canPop)
+                LiquidGlassControl(
+                  height: 36,
+                  padding: const EdgeInsets.symmetric(horizontal: 11),
+                  onTap: closeDetail ?? () => Navigator.of(context).maybePop(),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        closeDetail != null
+                            ? Icons.close_rounded
+                            : Icons.chevron_left_rounded,
+                        size: 20,
+                        color: p.blue,
+                      ),
+                      const SizedBox(width: 2),
+                      Text(
+                        l10n.hostsTab,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w500,
+                          color: p.blue,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: ServerNameHero(
+                  id: srv.spi.id,
+                  enabled: !widget.bare,
+                  child: Text(
+                    srv.spi.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: canPop ? TextAlign.center : TextAlign.start,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.3,
+                      color: p.label,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              for (final (i, action) in actions.indexed) ...[
+                if (i > 0) const SizedBox(width: 6),
+                LiquidGlassControl(
+                  width: 36,
+                  height: 36,
+                  tooltip: action.label,
+                  onTap: action.onTap,
+                  child: Icon(
+                    action.icon,
+                    size: 18,
+                    color: p.blue,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 

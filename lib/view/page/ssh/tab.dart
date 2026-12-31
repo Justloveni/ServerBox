@@ -36,6 +36,8 @@ import 'package:server_box/view/page/ssh/widget/terminal_status_dot.dart';
 import 'package:server_box/view/page/ssh/widget/terminal_title_format_sheet.dart';
 import 'package:server_box/view/widget/dist_icon.dart';
 import 'package:server_box/view/widget/group_title.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 import 'package:server_box/view/widget/marked_title.dart';
 import 'package:server_box/view/widget/pane_settings.dart';
 import 'package:server_box/view/widget/rootfs_install.dart';
@@ -491,15 +493,21 @@ class _SSHTabPageState extends ConsumerState<SSHTabPage>
 
         final showSessionBar = split || _sessions.index > 0;
         final showDock = !split && _sessions.tabs.isNotEmpty;
+        final liquidGlass = LiquidGlassTheme.isActive(context);
         // Read viewInsets above the inner Scaffold (which consumes them for
         // `body`), combined with [_platformKeyboardOpen] for ancestor Scaffolds.
         final mediaKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
         return Scaffold(
+          backgroundColor:
+              LiquidGlassTheme.shouldPaintAmbientBackdrop(context) &&
+                  !showSessionBar
+              ? Colors.transparent
+              : null,
           appBar: showSessionBar
               ? _buildSessionAppBar(wide: split)
               : wide
               ? _launchpadBar
-              : _tabBar,
+              : (liquidGlass ? _liquidGlassLaunchpadBar : _tabBar),
           // Keep the same wrapper tree across split/narrow transitions so
           // SessionTabsView (and its PageView keep-alive shells) is never
           // unmounted when resizing across the breakpoint.
@@ -511,6 +519,86 @@ class _SSHTabPageState extends ConsumerState<SSHTabPage>
               child: child!,
             ),
             child: tabsView,
+          ),
+        );
+      },
+    );
+  }
+
+  PreferredSizeWidget get _liquidGlassLaunchpadBar {
+    return PreferredSizeListenBuilder(
+      listenable: Listenable.merge([_sessions, _sortListenable]),
+      preferSize: const Size.fromHeight(48),
+      builder: () {
+        final p = LiquidGlassTheme.paletteOf(context);
+        final running = _sessions.tabs.length;
+        return WindowControlsInset(
+          safeArea: true,
+          child: SizedBox(
+            height: 48,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  if (running > 0)
+                    LiquidGlassControl(
+                      height: 34,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      onTap: _showSessionSwitcherSheet,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: p.green,
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          Text(
+                            l10n.termLiveSessions(running),
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                              color: p.secondaryLabel,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const Spacer(),
+                  LiquidGlassControl(
+                    width: 36,
+                    height: 36,
+                    tooltip: libL10n.sort,
+                    onTap: _showSortMenu,
+                    child: Icon(
+                      _sshSortPref.read().icon,
+                      size: 18,
+                      color: p.secondaryLabel,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  LiquidGlassControl(
+                    width: 36,
+                    height: 36,
+                    tooltip: libL10n.setting,
+                    onTap: () => SettingsSectionPage.route.go(
+                      context,
+                      SettingsSection.ssh,
+                      target: NavTarget.root,
+                    ),
+                    child: Icon(
+                      Icons.tune_rounded,
+                      size: 18,
+                      color: p.blue,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         );
       },

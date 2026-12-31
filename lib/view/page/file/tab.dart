@@ -24,6 +24,7 @@ import 'package:server_box/view/page/file/server_file.dart';
 import 'package:server_box/view/page/file/show_transfers.dart';
 import 'package:server_box/view/widget/dist_icon.dart';
 import 'package:server_box/view/widget/group_title.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
 import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 import 'package:server_box/view/widget/pane_settings.dart';
 import 'package:server_box/view/widget/search_pill.dart';
@@ -749,17 +750,24 @@ class _FileTabPageState extends ConsumerState<FileTabPage>
   }
 
   Widget _buildNarrowSessions() {
-    return Scaffold(
-      backgroundColor: LiquidGlassTheme.shouldPaintAmbientBackdrop(context)
-          ? Colors.transparent
-          : null,
-      appBar: _tabBar,
-      body: SessionTabsView<FileSession>(
-        controller: _sessions,
-        mayFocus: () => mounted && context.isOnScreen,
-        leading: _picker,
-        builder: (_, tab) => _buildSessionPage(tab),
-      ),
+    final liquidGlass = LiquidGlassTheme.isActive(context);
+    return ListenableBuilder(
+      listenable: _sessions,
+      builder: (context, _) {
+        final onPicker = _sessions.index == 0;
+        return Scaffold(
+          backgroundColor: LiquidGlassTheme.shouldPaintAmbientBackdrop(context)
+              ? Colors.transparent
+              : null,
+          appBar: liquidGlass && onPicker ? null : _tabBar,
+          body: SessionTabsView<FileSession>(
+            controller: _sessions,
+            mayFocus: () => mounted && context.isOnScreen,
+            leading: _picker,
+            builder: (_, tab) => _buildSessionPage(tab),
+          ),
+        );
+      },
     );
   }
 
@@ -995,6 +1003,7 @@ class _PickPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(serversProvider);
+    final liquidGlass = LiquidGlassTheme.isActive(context);
 
     return ListenBuilder(
       listenable: search,
@@ -1008,6 +1017,10 @@ class _PickPage extends ConsumerWidget {
                   SpiRouteQuery.displayAddrOf(spi).toLowerCase().contains(needle))
                 spi,
         ];
+
+        if (liquidGlass) {
+          return _buildLiquidGlassPicker(context, needle, found);
+        }
 
         if (needle.isNotEmpty && found.isEmpty) {
           return EmptyPane(icon: Icons.search_off, label: needle);
@@ -1034,6 +1047,184 @@ class _PickPage extends ConsumerWidget {
           ],
         );
       },
+    );
+  }
+
+  Widget _buildLiquidGlassPicker(
+    BuildContext context,
+    String needle,
+    List<Spi> found,
+  ) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    final bottomPad =
+        LiquidGlassTheme.navBarClearance +
+        MediaQuery.paddingOf(context).bottom;
+
+    return ListView(
+      padding: EdgeInsets.fromLTRB(16, 12, 16, bottomPad),
+      children: [
+        Text(
+          libL10n.file,
+          style: TextStyle(
+            fontSize: 28,
+            height: 1.15,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.6,
+            color: p.label,
+          ),
+        ),
+        const SizedBox(height: 10),
+        LiquidGlassSearchPill(
+          controller: search.text,
+          hint: l10n.searchHostsPlaceholder,
+          onChanged: (v) => search.value = v.isEmpty ? null : v,
+          onClear: search.end,
+        ),
+        const SizedBox(height: 14),
+        if (needle.isNotEmpty && found.isEmpty)
+          LiquidGlassCard(
+            padding: const EdgeInsets.fromLTRB(20, 26, 20, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                LiquidGlassIconBadge(
+                  icon: Icons.search_off_rounded,
+                  color: p.indigo,
+                  size: 48,
+                  iconSize: 24,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  needle,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: p.label,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                LiquidGlassPrimaryButton(
+                  label: libL10n.clear,
+                  onTap: search.end,
+                ),
+              ],
+            ),
+          )
+        else
+          LiquidGlassCard(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (needle.isEmpty)
+                  _LiquidGlassFileTargetTile(
+                    leading: LiquidGlassIconBadge(
+                      icon: Icons.folder_rounded,
+                      color: p.blue,
+                      size: 32,
+                      iconSize: 18,
+                    ),
+                    title: libL10n.device,
+                    subtitle: Paths.file,
+                    onTap: onLocal,
+                  ),
+                for (final (idx, spi) in found.indexed) ...[
+                  if (needle.isEmpty || idx > 0)
+                    Divider(
+                      height: 0.5,
+                      thickness: 0.5,
+                      indent: 60,
+                      color: p.hairline,
+                    ),
+                  _LiquidGlassFileTargetTile(
+                    key: ValueKey(spi.id),
+                    leading: LiquidGlassIconBadge(
+                      icon: Icons.dns_rounded,
+                      color: idx.isEven ? p.teal : p.indigo,
+                      size: 32,
+                      iconSize: 17,
+                    ),
+                    title: spi.name,
+                    subtitle: SpiRouteQuery.displayAddrOf(spi),
+                    monoSubtitle: true,
+                    onTap: () => onServer(spi),
+                  ),
+                ],
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _LiquidGlassFileTargetTile extends StatelessWidget {
+  const _LiquidGlassFileTargetTile({
+    super.key,
+    required this.leading,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.monoSubtitle = false,
+  });
+
+  final Widget leading;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final bool monoSubtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        child: Row(
+          children: [
+            leading,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: -0.2,
+                      color: p.label,
+                    ),
+                  ),
+                  if (subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontFamily: monoSubtitle ? 'monospace' : null,
+                        color: p.secondaryLabel,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 19,
+              color: p.tertiaryLabel,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

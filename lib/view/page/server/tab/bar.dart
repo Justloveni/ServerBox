@@ -19,6 +19,19 @@ extension _Bar on _ServerPageState {
   ) {
     if (_selecting) return _buildSelectionBar(filtered);
     final narrow = !_opensInPlace(context);
+    if (narrow && LiquidGlassTheme.isActive(context) && openItem == null) {
+      return LiquidGlassHostsTopBar(
+        onStatusTap: () {
+          if (ref.read(serversProvider).serverOrder.isEmpty) {
+            unawaited(addServer(context, ref, AddServerWay.manual));
+          } else {
+            unawaited(_refreshAll());
+          }
+        },
+        onMoreTap: () => unawaited(_showLiquidGlassToolsSheet(filtered)),
+        onAddTap: _onTapAddServer,
+      );
+    }
     return PreferredSizeListenBuilder(
       listenable: Listenable.merge([
         _tags,
@@ -597,6 +610,59 @@ extension _Bar on _ServerPageState {
       menu: _addServerMenu,
     ),
   ];
+
+  Future<void> _showLiquidGlassToolsSheet(List<StatusCardItem> filtered) async {
+    final density = _resolvedDensity(ServerDensityPref.of(_tag.value), filtered);
+    await showRowsSheet<void>(
+      context,
+      title: l10n.hostsTab,
+      rows: (ctx) => [
+        ListTile(
+          leading: Icon(density.icon),
+          title: Text(density.label),
+          onTap: () {
+            Navigator.of(ctx).pop();
+            unawaited(_showDensitySheet(filtered));
+          },
+        ),
+        ListTile(
+          leading: Icon(ServerSortOrder.of(_tag.value).icon),
+          title: Text(libL10n.sort),
+          onTap: () {
+            Navigator.of(ctx).pop();
+            unawaited(_showSortSheet());
+          },
+        ),
+        ListTile(
+          leading: const Icon(Icons.tag_rounded),
+          title: Text(libL10n.tag),
+          onTap: () {
+            Navigator.of(ctx).pop();
+            unawaited(_showTagSheet());
+          },
+        ),
+        if (Stores.setting.globeEnabled.fetch())
+          ListTile(
+            leading: Icon(
+              _globe.value ? Icons.grid_view_rounded : Icons.public,
+            ),
+            title: Text(l10n.globe),
+            onTap: () {
+              Navigator.of(ctx).pop();
+              _toggleGlobe();
+            },
+          ),
+        ListTile(
+          leading: const Icon(Icons.fullscreen_rounded),
+          title: Text(l10n.fullScreen),
+          onTap: () {
+            Navigator.of(ctx).pop();
+            _fullScreen.enter();
+          },
+        ),
+      ],
+    );
+  }
 
   /// Starts the wait before [_maybeShowGlobeGuide], if there is anything to
   /// wait for.

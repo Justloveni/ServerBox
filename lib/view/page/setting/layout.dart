@@ -127,6 +127,9 @@ extension _SettingsLayout on _SettingsPageState {
         final paintAmbient = LiquidGlassTheme.shouldPaintAmbientBackdrop(
           context,
         );
+        final liquidGlass = LiquidGlassTheme.isActive(context);
+        final rootLiquidGlass =
+            !wide && liquidGlass && !searching && ui.path.isEmpty && activeOverride == null;
         final page = Scaffold(
           backgroundColor: paintAmbient ? Colors.transparent : null,
           // None on a wide window. The menu says which subject, the header over
@@ -144,7 +147,9 @@ extension _SettingsLayout on _SettingsPageState {
                       : null,
                   // The list names itself; everything else is named by what it
                   // shows.
-                  title: searching
+                  title: rootLiquidGlass
+                      ? null
+                      : searching
                       ? Text(libL10n.search)
                       : ui.path.isEmpty
                       ? Text(libL10n.setting)

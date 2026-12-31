@@ -75,11 +75,14 @@ extension AppTabViewX on AppTab {
   /// the indicator's corner instead, clear of the glyph. The menu is not
   /// wrapped either — the rail carries it on the whole item, so a long press
   /// on the label reaches it too.
-  NavRailItem navRailItem({ContextMenuOpener? onMenu}) {
+  NavRailItem navRailItem({
+    ContextMenuOpener? onMenu,
+    String? labelOverride,
+  }) {
     return NavRailItem(
       icon: _railIcon(icon),
       selectedIcon: _railIcon(selectedIcon),
-      label: label,
+      label: labelOverride ?? label,
       badge: this == AppTab.server
           ? (opacity) => ConnCountRailBadge(opacity: opacity)
           : null,

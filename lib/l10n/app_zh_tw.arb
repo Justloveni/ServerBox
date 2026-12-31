@@ -2099,5 +2099,11 @@
   "checkingUpdate": "檢查中…",
   "iosLiquidGlass": "液態玻璃介面",
   "iosMinimalHostList": "極簡主機列表",
-  "advancedModules": "進階模組"
+  "advancedModules": "進階模組",
+  "hostsTab": "主機",
+  "hostsOnlineSummary": "線上 {online} / {total}",
+  "hostsCountEmpty": "0 台主機",
+  "searchHostsPlaceholder": "搜尋主機名稱或 IP",
+  "quickAssets": "快捷資產",
+  "newSshHost": "新增 SSH 主機"
 }

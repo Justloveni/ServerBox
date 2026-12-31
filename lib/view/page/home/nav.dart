@@ -129,7 +129,10 @@ extension _HomePageStrip on _HomePageState {
             selectedIndex: _settingsOpen ? -1 : _selectIndex.value,
             items: [
               for (final tab in shown)
-                tab.navRailItem(onMenu: _navMenuFor(tab)),
+                tab.navRailItem(
+                  onMenu: _navMenuFor(tab),
+                  labelOverride: tab == AppTab.server ? l10n.hostsTab : null,
+                ),
             ],
             onSelected: _onDestinationSelected,
             settingsItem: NavRailItem(
