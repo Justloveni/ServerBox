@@ -7182,4 +7182,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get checkingUpdate => '確認中…';
+
+  @override
+  String get iosLiquidGlass => 'Liquid Glass';
+
+  @override
+  String get iosMinimalHostList => 'Minimal host rows';
+
+  @override
+  String get advancedModules => 'Advanced modules';
 }

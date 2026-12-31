@@ -7531,4 +7531,13 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get checkingUpdate => 'Перевірка…';
+
+  @override
+  String get iosLiquidGlass => 'Liquid Glass';
+
+  @override
+  String get iosMinimalHostList => 'Minimal host rows';
+
+  @override
+  String get advancedModules => 'Advanced modules';
 }

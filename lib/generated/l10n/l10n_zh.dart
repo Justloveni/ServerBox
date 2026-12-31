@@ -7076,6 +7076,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get checkingUpdate => '检查中…';
+
+  @override
+  String get iosLiquidGlass => '液态玻璃界面';
+
+  @override
+  String get iosMinimalHostList => '极简主机列表';
+
+  @override
+  String get advancedModules => '进阶模块';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14155,4 +14164,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get checkingUpdate => '檢查中…';
+
+  @override
+  String get iosLiquidGlass => '液態玻璃介面';
+
+  @override
+  String get iosMinimalHostList => '極簡主機列表';
+
+  @override
+  String get advancedModules => '進階模組';
 }

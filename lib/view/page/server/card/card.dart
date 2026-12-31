@@ -18,6 +18,7 @@ import 'package:server_box/view/page/server/card/shape_cross.dart';
 import 'package:server_box/view/page/server/card/style.dart';
 import 'package:server_box/view/page/server/card/title.dart';
 import 'package:server_box/view/page/server/state_ui.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 import 'package:server_box/view/widget/status/density.dart';
 import 'package:server_box/view/widget/status/element_flight.dart';
 import 'package:server_box/view/widget/status/metric_row.dart';
@@ -88,18 +89,23 @@ class ServerCard extends StatelessWidget {
     final cross = shaped ? _kShapeCross.transform(openness) : 1.0;
     final card = cardColorOf(context);
     final scheme = Theme.of(context).colorScheme;
+    final liquidGlass = LiquidGlassTheme.isActive(context);
 
     final restRadius = switch (density) {
-      ServerListDensity.rows => rowPosition.rowRadius,
-      ServerListDensity.grid => const BorderRadius.all(Radius.circular(11)),
-      _ => CardX.borderRadius,
+      ServerListDensity.rows => rowPosition.rowRadiusFor(context),
+      ServerListDensity.grid => BorderRadius.all(
+        Radius.circular(liquidGlass ? 16 : 11),
+      ),
+      _ => liquidGlass
+          ? const BorderRadius.all(Radius.circular(LiquidGlassTheme.cardRadius))
+          : CardX.borderRadius,
     };
 
     final restMargin = switch (density) {
       ServerListDensity.rows => EdgeInsets.fromLTRB(
-        4,
+        liquidGlass ? 8 : 4,
         rowPosition.isFirst ? 4 : 0,
-        4,
+        liquidGlass ? 8 : 4,
         rowPosition.isLast ? 4 : 0,
       ),
       ServerListDensity.grid => EdgeInsets.zero,

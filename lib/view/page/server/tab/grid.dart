@@ -157,16 +157,21 @@ extension _Grid on _ServerPageState {
         if (hero ? _heightCache.heroDensity : null case final held?) {
           return _buildGridContent(cons, held, spec);
         }
-        final auto = _resolveDensityFor(
-          ServerListDensity.auto,
-          spec.filtered,
-          groups: spec.itemGroups,
-          viewport: cons.biggest,
-          textScale: spec.textScale,
-          folded: spec.folded,
-          unfolded: spec.unfolded,
-          uptimer: spec.uptimer,
-        );
+        final preferLiquidGlassRows =
+            LiquidGlassTheme.isActive(context) &&
+            cons.maxWidth < ServerCardSizes.rowNarrowBreakpoint;
+        final auto = preferLiquidGlassRows
+            ? ServerListDensity.rows
+            : _resolveDensityFor(
+                ServerListDensity.auto,
+                spec.filtered,
+                groups: spec.itemGroups,
+                viewport: cons.biggest,
+                textScale: spec.textScale,
+                folded: spec.folded,
+                unfolded: spec.unfolded,
+                uptimer: spec.uptimer,
+              );
         _heightCache.publishAuto(auto);
         final density = spec.stored == ServerListDensity.auto
             ? auto

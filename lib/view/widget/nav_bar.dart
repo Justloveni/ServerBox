@@ -1,7 +1,11 @@
+import 'dart:async' show unawaited;
 import 'dart:ui' show lerpDouble;
 
 import 'package:fl_lib/fl_lib.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 import 'package:server_box/view/widget/nav_rail.dart';
 
 /// The bar's geometry.
@@ -50,6 +54,11 @@ class AppNavBar extends StatelessWidget {
     required this.onSelected,
     this.trailing,
     this.onTrailingTap,
+    this.settingsItem,
+    this.settingsSelected = false,
+    this.onSettingsTap,
+    this.onSettingsLongPress,
+    this.darkOverlay = false,
   });
 
   final List<NavRailItem> items;
@@ -63,6 +72,17 @@ class AppNavBar extends StatelessWidget {
   /// A glyph-only button against the right edge.
   final NavRailItem? trailing;
   final VoidCallback? onTrailingTap;
+
+  /// Dedicated settings tab rendered as an equal slot in the iOS Liquid Glass
+  /// floating pill bar (keeping a single centered pill without extra buttons).
+  final NavRailItem? settingsItem;
+  final bool settingsSelected;
+  final VoidCallback? onSettingsTap;
+  final VoidCallback? onSettingsLongPress;
+
+  /// Renders the floating Liquid Glass pill in dark obsidian glass, used when
+  /// hovering over dark terminal views in light theme.
+  final bool darkOverlay;
 
   /// As tall as the selected tab's pill and name need, and never shorter than
   /// [NavBarMetrics.height].
@@ -108,6 +128,9 @@ class AppNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (LiquidGlassTheme.isActive(context)) {
+      return _buildLiquidGlassBar(context);
+    }
     final scheme = Theme.of(context).colorScheme;
     final barTheme = NavigationBarTheme.of(context);
     return Material(
@@ -145,6 +168,137 @@ class AppNavBar extends StatelessWidget {
                   ),
                 ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLiquidGlassBar(BuildContext context) {
+    if (MediaQuery.viewInsetsOf(context).bottom > 40) {
+      return const SizedBox.shrink();
+    }
+
+    final p = LiquidGlassTheme.paletteOf(context, forceDark: darkOverlay);
+    final slots = <_LiquidGlassSlot>[
+      for (final (at, item) in items.indexed)
+        _LiquidGlassSlot(
+          item: item,
+          selected: !settingsSelected && at == selectedIndex,
+          onTap: () {
+            unawaited(HapticFeedback.selectionClick());
+            onSelected(at);
+          },
+          onLongPress: item.onMenu == null ? null : () => item.onMenu!(null),
+        ),
+      if (settingsItem case final settings?)
+        _LiquidGlassSlot(
+          item: settings,
+          selected: settingsSelected,
+          onTap: () {
+            unawaited(HapticFeedback.selectionClick());
+            onSettingsTap?.call();
+          },
+          onLongPress: onSettingsLongPress,
+        )
+      else if (trailing case final trailing?)
+        _LiquidGlassSlot(
+          item: trailing,
+          selected: false,
+          onTap: () {
+            unawaited(HapticFeedback.selectionClick());
+            onTrailingTap?.call();
+          },
+        ),
+    ];
+
+    final activeIndex = slots.indexWhere((slot) => slot.selected);
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    final barHeight = textScale > 1.25
+        ? LiquidGlassTheme.dockHeight + (textScale - 1.25) * 18
+        : LiquidGlassTheme.dockHeight;
+
+    return SafeArea(
+      top: false,
+      maintainBottomViewPadding: true,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          LiquidGlassTheme.dockHorizontalMargin,
+          4,
+          LiquidGlassTheme.dockHorizontalMargin,
+          LiquidGlassTheme.dockBottomGap,
+        ),
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: LiquidGlassSurface(
+              height: barHeight,
+              borderRadius: BorderRadius.circular(barHeight / 2),
+              blurSigma: 26,
+              forceDark: darkOverlay,
+              padding: const EdgeInsets.all(5),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final count = slots.length;
+                  final slotWidth =
+                      count > 0 ? constraints.maxWidth / count : 0.0;
+                  return Stack(
+                    children: [
+                      if (activeIndex >= 0 && count > 0)
+                        AnimatedPositioned(
+                          duration: context.motion(
+                            const Duration(milliseconds: 280),
+                          ),
+                          curve: Curves.easeOutCubic,
+                          left: activeIndex * slotWidth,
+                          top: 0,
+                          bottom: 0,
+                          width: slotWidth,
+                          child: IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(
+                                  (barHeight - 10) / 2,
+                                ),
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [p.lensTop, p.lensBottom],
+                                ),
+                                border: Border.all(
+                                  color: p.lensSpecular,
+                                  width: 0.9,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: p.blue.withValues(
+                                      alpha: p.isDark ? 0.16 : 0.10,
+                                    ),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      Row(
+                        children: [
+                          for (final slot in slots)
+                            Expanded(
+                              child: _LiquidGlassNavTile(
+                                slot: slot,
+                                palette: p,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
           ),
         ),
       ),
@@ -316,5 +470,95 @@ class _NavBarTrailing extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+final class _LiquidGlassSlot {
+  const _LiquidGlassSlot({
+    required this.item,
+    required this.selected,
+    required this.onTap,
+    this.onLongPress,
+  });
+
+  final NavRailItem item;
+  final bool selected;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+}
+
+class _LiquidGlassNavTile extends StatelessWidget {
+  const _LiquidGlassNavTile({required this.slot, required this.palette});
+
+  final _LiquidGlassSlot slot;
+  final LiquidGlassPalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    final item = slot.item;
+    final selected = slot.selected;
+    final fg = selected ? palette.blue : palette.secondaryLabel;
+    final corner = item.badge?.call(1) ?? (selected ? item.mark?.call(1) : null);
+
+    Widget content = Semantics(
+      selected: selected,
+      button: true,
+      label: item.label,
+      excludeSemantics: true,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  AnimatedScale(
+                    scale: selected ? 1.04 : 1.0,
+                    duration: context.motion(const Duration(milliseconds: 220)),
+                    curve: Curves.easeOutCubic,
+                    child: IconTheme.merge(
+                      data: IconThemeData(size: 21, color: fg),
+                      child: selected ? item.selectedIcon : item.icon,
+                    ),
+                  ),
+                  if (corner != null)
+                    Positioned(top: -5, right: -10, child: corner),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                item.label,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  height: 1.15,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  letterSpacing: -0.1,
+                  color: fg,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    content = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: slot.onTap,
+      onLongPress: slot.onLongPress,
+      child: content,
+    );
+
+    return switch (item.onMenu) {
+      null => content,
+      final onMenu => content.onSecondary(onMenu),
+    };
   }
 }

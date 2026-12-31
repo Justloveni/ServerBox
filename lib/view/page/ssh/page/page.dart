@@ -72,6 +72,8 @@ import 'package:server_box/view/page/ssh/widget/terminal_title_format_sheet.dart
 import 'package:server_box/view/page/ssh/widget/tmux_session_picker_sheet.dart';
 import 'package:server_box/view/page/ssh/widget/tmux_window_bar.dart';
 import 'package:server_box/view/page/ssh/widget/virtual_key_semantics.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 import 'package:server_box/view/widget/terminal_look_scope.dart';
 import 'package:xterm_plus/core.dart';
 import 'package:xterm_plus/ui.dart' hide TerminalThemes;
@@ -1257,6 +1259,19 @@ class SSHPageState extends ConsumerState<SSHPage>
     if (_virtKeysHeight == 0) {
       return const SizedBox.shrink();
     }
+    final liquidGlass = LiquidGlassTheme.isActive(context);
+    final keysStrip = IgnorePointer(
+      ignoring: _introStep != null,
+      child: SizedBox(
+        height: _virtKeysHeight,
+        child: _buildVirtualKey(
+          context,
+          ref.read(virtualKeyboardProvider.notifier),
+          isDark: look.isDark,
+        ),
+      ),
+    );
+
     return SafeArea(
       top: false,
       child: AnimatedPadding(
@@ -1271,17 +1286,26 @@ class SSHPageState extends ConsumerState<SSHPage>
         // Lit but not live while the walkthrough runs: it is describing these,
         // and a tap meant as "let me look at that one" would arm a modifier or
         // open SFTP over the top of it.
-        child: IgnorePointer(
-          ignoring: _introStep != null,
-          child: SizedBox(
-            height: _virtKeysHeight,
-            child: _buildVirtualKey(
-              context,
-              ref.read(virtualKeyboardProvider.notifier),
-              isDark: look.isDark,
-            ),
-          ),
-        ),
+        child: liquidGlass
+            ? Padding(
+                padding: EdgeInsets.fromLTRB(
+                  10,
+                  4,
+                  10,
+                  _media.viewInsets.bottom > 0 ? 6 : 8,
+                ),
+                child: LiquidGlassSurface(
+                  borderRadius: BorderRadius.circular(20),
+                  blurSigma: 22,
+                  forceDark: look.isDark,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 3,
+                  ),
+                  child: keysStrip,
+                ),
+              )
+            : keysStrip,
       ),
     );
   }
@@ -1573,9 +1597,15 @@ class SSHPageState extends ConsumerState<SSHPage>
     // The row itself is never dimmed — it is the thing being pointed at.
     final group = _introGroup;
     final available = !_virtKeysUnavailable.contains(item);
-    final baseColor = selected
-        ? UIs.primaryColor
-        : (isDark ? Colors.white : Colors.black);
+    final liquidGlass = LiquidGlassTheme.isActive(context);
+    final p = liquidGlass
+        ? LiquidGlassTheme.paletteOf(context, forceDark: isDark)
+        : null;
+    final baseColor = liquidGlass
+        ? (selected ? Colors.white : p!.label)
+        : (selected
+              ? UIs.primaryColor
+              : (isDark ? Colors.white : Colors.black));
     final fgColor = group == null && !available
         ? baseColor.withValues(alpha: 0.38)
         : baseColor;
@@ -1583,17 +1613,70 @@ class SSHPageState extends ConsumerState<SSHPage>
     final child = item.icon != null
         ? Icon(
             item.icon,
-            size: 17,
-            color: group == null && !available
-                ? (isDark ? Colors.white : Colors.black).withValues(alpha: 0.38)
-                : (isDark ? Colors.white : Colors.black),
+            size: liquidGlass ? 16 : 17,
+            color: liquidGlass
+                ? fgColor
+                : (group == null && !available
+                      ? (isDark ? Colors.white : Colors.black).withValues(
+                          alpha: 0.38,
+                        )
+                      : (isDark ? Colors.white : Colors.black)),
           )
-        : Text(item.text, style: TextStyle(color: fgColor, fontSize: 15));
+        : Text(
+            item.text,
+            style: TextStyle(
+              color: fgColor,
+              fontSize: liquidGlass ? 13 : 15,
+              fontWeight: liquidGlass
+                  ? (selected ? FontWeight.w700 : FontWeight.w600)
+                  : null,
+            ),
+          );
 
     Widget content = SizedBox(
       width: virtKeyWidth,
       height: _kVirtKeyRowHeight,
-      child: Center(child: ExcludeSemantics(child: child)),
+      child: liquidGlass
+          ? Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2.5, vertical: 3),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(9),
+                  gradient: selected
+                      ? LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Color.lerp(p!.blue, Colors.white, 0.14)!,
+                            p.blue,
+                          ],
+                        )
+                      : LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: isDark
+                              ? [
+                                  Colors.white.withValues(alpha: 0.15),
+                                  Colors.white.withValues(alpha: 0.08),
+                                ]
+                              : [
+                                  Colors.white.withValues(alpha: 0.80),
+                                  Colors.white.withValues(alpha: 0.56),
+                                ],
+                        ),
+                  border: Border.all(
+                    color: selected
+                        ? p!.blue.withValues(alpha: 0.9)
+                        : (isDark
+                              ? Colors.white.withValues(alpha: 0.18)
+                              : Colors.white.withValues(alpha: 0.85)),
+                    width: 0.75,
+                  ),
+                ),
+                child: Center(child: ExcludeSemantics(child: child)),
+              ),
+            )
+          : Center(child: ExcludeSemantics(child: child)),
     );
     if (group != null) {
       final lit = item.group == group;

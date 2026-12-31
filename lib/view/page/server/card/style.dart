@@ -6,6 +6,7 @@ import 'package:server_box/data/provider/server/metric.dart';
 import 'package:server_box/data/res/chart_palette.dart';
 import 'package:server_box/data/store/setting.dart';
 import 'package:server_box/data/store/stores.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 
 /// Primary metric displayed as the headline readout on Status grid tiles.
 enum ServerGridFocusKind {
@@ -64,6 +65,17 @@ enum RowCardPosition {
     middle => BorderRadius.zero,
     last => const BorderRadius.vertical(bottom: Radius.circular(13)),
   };
+
+  BorderRadius rowRadiusFor(BuildContext context) {
+    if (!LiquidGlassTheme.isActive(context)) return rowRadius;
+    const r = Radius.circular(LiquidGlassTheme.cardRadius);
+    return switch (this) {
+      single => const BorderRadius.all(r),
+      first => const BorderRadius.vertical(top: r),
+      middle => BorderRadius.zero,
+      last => const BorderRadius.vertical(bottom: r),
+    };
+  }
 }
 
 /// Lightweight single-hue rounded progress bar used across overview, cards,

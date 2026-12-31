@@ -7184,4 +7184,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get checkingUpdate => '확인 중…';
+
+  @override
+  String get iosLiquidGlass => 'Liquid Glass';
+
+  @override
+  String get iosMinimalHostList => 'Minimal host rows';
+
+  @override
+  String get advancedModules => 'Advanced modules';
 }

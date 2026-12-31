@@ -5,6 +5,8 @@ import 'package:fl_lib/theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:server_box/view/page/setting/menu.dart';
 import 'package:server_box/view/widget/edge_fade_scroll.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 
 /// Height of the floating tab bar, and the gap around it.
 ///
@@ -44,6 +46,7 @@ final class SettingsTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final liquidGlass = LiquidGlassTheme.isActive(context);
     final radius = BorderRadius.circular(kSettingsTabsHeight / 2);
 
     final row = SizedBox(
@@ -67,6 +70,13 @@ final class SettingsTabs extends StatelessWidget {
       ),
     );
 
+    final animatedRow = AnimatedSize(
+      duration: context.motion(Durations.medium2),
+      curve: kSettingsTabsCurve,
+      alignment: Alignment.centerLeft,
+      child: row,
+    );
+
     // Translucent and blurring what goes behind it, because the content runs
     // the full height of the page and passes under here rather than stopping
     // above it. Opaque, the bar sat in a band of bare background and read as a
@@ -83,32 +93,34 @@ final class SettingsTabs extends StatelessWidget {
     // Low, because the bar only has to read as being over the page. At 8 and
     // a third of black it was a dark band under the bar, which on a light
     // theme is the most prominent thing on the screen.
-    final bar = Material(
-      color: Colors.transparent,
-      elevation: 3,
-      shadowColor: Colors.black.withValues(alpha: 0.18),
-      borderRadius: radius,
-      child: ClipRRect(
-        borderRadius: radius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Material(
+    final bar = liquidGlass
+        ? LiquidGlassSurface(
             key: settingsTabsKey,
-            color: scheme.surfaceContainerHigh.withValues(alpha: 0.72),
-            // Around the row rather than inside it, so the bar itself is what
-            // springs between one level's width and the next. Inside, the
-            // overshoot would be a gap opening at the end of a bar that had
-            // already stopped growing.
-            child: AnimatedSize(
-              duration: context.motion(Durations.medium2),
-              curve: kSettingsTabsCurve,
-              alignment: Alignment.centerLeft,
-              child: row,
+            borderRadius: radius,
+            blurSigma: 24,
+            child: animatedRow,
+          )
+        : Material(
+            color: Colors.transparent,
+            elevation: 3,
+            shadowColor: Colors.black.withValues(alpha: 0.18),
+            borderRadius: radius,
+            child: ClipRRect(
+              borderRadius: radius,
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                child: Material(
+                  key: settingsTabsKey,
+                  color: scheme.surfaceContainerHigh.withValues(alpha: 0.72),
+                  // Around the row rather than inside it, so the bar itself is what
+                  // springs between one level's width and the next. Inside, the
+                  // overshoot would be a gap opening at the end of a bar that had
+                  // already stopped growing.
+                  child: animatedRow,
+                ),
+              ),
             ),
-          ),
-        ),
-      ),
-    );
+          );
 
     // Centred while it fits and scrolled when it does not: the first level has
     // more tabs than a phone is wide, and the levels under it have three.
@@ -166,9 +178,11 @@ final class _TabButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final color = selected
-        ? scheme.onSecondaryContainer
-        : scheme.onSurfaceVariant;
+    final liquidGlass = LiquidGlassTheme.isActive(context);
+    final p = liquidGlass ? LiquidGlassTheme.paletteOf(context) : null;
+    final color = liquidGlass
+        ? (selected ? p!.blue : p!.secondaryLabel)
+        : (selected ? scheme.onSecondaryContainer : scheme.onSurfaceVariant);
 
     // Which tab is on is a colour and a pill, neither of which a screen reader
     // has any way to read. `TabBar` says it for its own tabs; this bar is not
@@ -194,7 +208,19 @@ final class _TabButton extends StatelessWidget {
                 height: _indicator.height,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: selected ? scheme.secondaryContainer : null,
+                  color: selected && !liquidGlass
+                      ? scheme.secondaryContainer
+                      : null,
+                  gradient: selected && liquidGlass
+                      ? LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [p!.lensTop, p.lensBottom],
+                        )
+                      : null,
+                  border: selected && liquidGlass
+                      ? Border.all(color: p!.lensSpecular, width: 0.8)
+                      : null,
                   borderRadius: BorderRadius.circular(_indicator.height / 2),
                 ),
                 child: Stack(

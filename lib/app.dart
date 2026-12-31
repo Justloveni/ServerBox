@@ -34,6 +34,8 @@ import 'package:server_box/view/page/ssh/page/page.dart';
 import 'package:server_box/view/page/ssh/widget/session_keep_alive_notice.dart';
 import 'package:server_box/view/widget/column_inset.dart';
 import 'package:server_box/view/widget/diagnostics_level_picker.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 import 'package:server_box/view/widget/ssh_discovery/view.dart';
 import 'package:server_box/view/widget/terminal_look_scope.dart';
 
@@ -58,6 +60,7 @@ const _kThemeCacheLimit = 4;
 
 ThemeData _theme({Color? seed, Brightness? brightness}) {
   final source = AppThemeSource.current();
+  final liquidGlass = LiquidGlassTheme.settingEnabled;
   final palette = brightness == Brightness.dark
       ? source.paletteDark
       : source.paletteLight;
@@ -67,6 +70,7 @@ ThemeData _theme({Color? seed, Brightness? brightness}) {
     source.tileRadius,
     source.buttonRadius,
     source.hasBackground,
+    liquidGlass,
     palette,
     source.components,
     AppFont.families.join('\x00'),
@@ -74,10 +78,10 @@ ThemeData _theme({Color? seed, Brightness? brightness}) {
     brightness,
   );
   if (_themeCache[key] case final cached?) return cached;
-  final built = buildAppTheme(
-    source,
-    seed: seed,
-    brightness: brightness,
+  final built = LiquidGlassTheme.applyTheme(
+    buildAppTheme(source, seed: seed, brightness: brightness),
+    enabled: liquidGlass,
+    hasCustomBackground: source.hasBackground,
   );
   if (_themeCache.length >= _kThemeCacheLimit) {
     _themeCache.remove(_themeCache.keys.first);
@@ -130,6 +134,7 @@ class _MyAppState extends ConsumerState<MyApp> {
         RNodes.app,
         ThemePackages.preview,
         Stores.setting.locale.listenable(),
+        Stores.setting.iosLiquidGlass.listenable(),
       ]),
       builder: (context, _) {
         if (!(ThemePackages.preview.value?.systemColor ??
@@ -260,7 +265,12 @@ class _MyAppState extends ConsumerState<MyApp> {
         // ignore: deprecated_member_use
         return MaterialUiCompatibilityBridge(
           child: MotionScope(
-            child: ThemeSplashGate(child: AppBackground(child: content)),
+            child: ThemeSplashGate(
+              child: LiquidGlassAmbientBackdrop(
+                enabled: LiquidGlassTheme.shouldPaintAmbientBackdrop(ctx),
+                child: AppBackground(child: content),
+              ),
+            ),
           ),
         );
       },

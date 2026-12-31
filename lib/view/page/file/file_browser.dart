@@ -25,6 +25,8 @@ import 'package:server_box/view/page/file/file_workspace_scope.dart';
 import 'package:server_box/view/page/file/send_to.dart';
 import 'package:server_box/view/page/file/transfer_announce.dart';
 import 'package:server_box/view/widget/delayed_loading.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 import 'package:server_box/view/widget/unix_perm.dart';
 
 part 'file_browser_actions.dart';
@@ -666,6 +668,7 @@ class _FileBrowserPageState extends ConsumerState<FileBrowserPage>
       return ListenableBuilder(
         listenable: _search,
         builder: (_, _) => Scaffold(
+        extendBody: LiquidGlassTheme.isActive(context),
         appBar: PreferredSize(
           preferredSize: const Size.fromHeight(kToolbarHeight),
           child: WindowControlsInset(
@@ -709,6 +712,10 @@ class _FileBrowserPageState extends ConsumerState<FileBrowserPage>
     return ListenableBuilder(
       listenable: _search,
       builder: (_, _) => Scaffold(
+        backgroundColor: LiquidGlassTheme.shouldPaintAmbientBackdrop(context)
+            ? Colors.transparent
+            : null,
+        extendBody: LiquidGlassTheme.isActive(context),
         body: Column(
           children: [
             // The same swap every other bar makes, against nothing: there is

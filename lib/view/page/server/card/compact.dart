@@ -1,19 +1,32 @@
+import 'dart:async' show unawaited;
+
 import 'package:fl_lib/fl_lib.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:icons_plus/icons_plus.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:server_box/core/extension/context/locale.dart';
+import 'package:server_box/core/route/spi_route_query.dart';
 import 'package:server_box/data/model/app/scripts/cmd_types.dart';
+import 'package:server_box/data/model/app/tab.dart';
+import 'package:server_box/data/model/server/capabilities.dart';
 import 'package:server_box/data/model/server/server.dart';
+import 'package:server_box/data/model/server/server_private_info.dart';
+import 'package:server_box/data/provider/app/session_requests.dart';
 import 'package:server_box/data/provider/server/metric.dart';
 import 'package:server_box/data/provider/server/reading_fmt.dart';
 import 'package:server_box/data/provider/server/single.dart';
 import 'package:server_box/data/res/chart_palette.dart';
+import 'package:server_box/data/store/setting.dart';
+import 'package:server_box/data/store/stores.dart';
 import 'package:server_box/src/rust/api/bmc.dart';
 import 'package:server_box/view/page/server/card/name_hero.dart';
 import 'package:server_box/view/page/server/card/style.dart';
 import 'package:server_box/view/page/server/card/title.dart';
 import 'package:server_box/view/page/server/state_ui.dart';
 import 'package:server_box/view/widget/dist_icon.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 import 'package:server_box/view/widget/status/sizes.dart';
 import 'package:server_box/view/widget/status/status_shell.dart';
 
@@ -57,35 +70,44 @@ class ServerCardLine extends StatelessWidget {
     final readings = this.readings;
     final focus = this.focus;
     final (word, wordColor) = _lineState(stale);
-    final border = rowPosition.isFirst
-        ? null
-        : Border(top: BorderSide(color: Hairline.color(context)));
+    final liquidGlass = LiquidGlassTheme.isActive(context);
 
-    return DecoratedBox(
-      decoration: BoxDecoration(border: border),
-      child: LayoutBuilder(
-        builder: (context, cons) {
-          final wide = cons.maxWidth;
-          final narrow = wide < ServerCardSizes.rowNarrowBreakpoint;
-          if (narrow) {
-            return _buildNarrow(
-              context,
-              readings: readings,
-              focus: focus,
-              word: word,
-              wordColor: wordColor,
-            );
-          }
-          return _buildWide(
+    return LayoutBuilder(
+      builder: (context, cons) {
+        final wide = cons.maxWidth;
+        final narrow = wide < ServerCardSizes.rowNarrowBreakpoint;
+        if (narrow && liquidGlass) {
+          return _buildLiquidGlassNarrow(
             context,
-            wide: wide,
             readings: readings,
             focus: focus,
             word: word,
             wordColor: wordColor,
           );
-        },
-      ),
+        }
+        final border = rowPosition.isFirst
+            ? null
+            : Border(top: BorderSide(color: Hairline.color(context)));
+        return DecoratedBox(
+          decoration: BoxDecoration(border: border),
+          child: narrow
+              ? _buildNarrow(
+                  context,
+                  readings: readings,
+                  focus: focus,
+                  word: word,
+                  wordColor: wordColor,
+                )
+              : _buildWide(
+                  context,
+                  wide: wide,
+                  readings: readings,
+                  focus: focus,
+                  word: word,
+                  wordColor: wordColor,
+                ),
+        );
+      },
     );
   }
 
@@ -393,6 +415,257 @@ class ServerCardLine extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  String? _safeDisplayAddr() {
+    if (srv.listLine case final line? when line.trim().isNotEmpty) {
+      return line.trim();
+    }
+    try {
+      final addr = SpiRouteQuery.displayAddrOf(srv.spi).trim();
+      return addr.isEmpty ? null : addr;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Widget _buildLiquidGlassNarrow(
+    BuildContext context, {
+    required ServerCardReadings? readings,
+    required ServerMetric? focus,
+    required String word,
+    required Color wordColor,
+  }) {
+    Widget buildRow(bool minimal) {
+      final p = LiquidGlassTheme.paletteOf(context);
+      final cpu = _metricOf(readings, ServerMetricKind.cpu);
+      final mem = _metricOf(readings, ServerMetricKind.mem);
+      final online = srv.conn == ServerConn.finished && stale == null;
+      final dotColor = online ? p.green : _dotColor;
+      final addr = _safeDisplayAddr();
+      final statusSuffix = word.isEmpty ? null : word;
+      final subtitleParts = <String>[?addr, ?statusSuffix];
+      final subtitle = subtitleParts.join(' · ');
+      final showQuickSsh =
+          selected == null &&
+          !srv.conn.busy &&
+          srv.conn != ServerConn.failed &&
+          !srv.needsInteractiveAuth &&
+          ServerCapabilities.ofSpi(srv.spi, granted: srv.agentAccess).shell;
+      final showMeters = !minimal && focus != null;
+
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!rowPosition.isFirst)
+            Padding(
+              padding: const EdgeInsets.only(left: 34),
+              child: Divider(
+                height: 0.5,
+                thickness: 0.5,
+                color: p.hairline,
+              ),
+            ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              14,
+              showMeters ? 11 : 12,
+              12,
+              showMeters ? 11 : 12,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    if (selected case final sel?)
+                      ServerCardCheck(selected: sel),
+                    Container(
+                      width: 9,
+                      height: 9,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: dotColor,
+                        boxShadow: online
+                            ? [
+                                BoxShadow(
+                                  color: dotColor.withValues(alpha: 0.50),
+                                  blurRadius: 6,
+                                  spreadRadius: 0.5,
+                                ),
+                              ]
+                            : null,
+                      ),
+                    ),
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ServerNameHero(
+                            id: srv.spi.id,
+                            enabled: heroName,
+                            child: Text(
+                              srv.spi.name,
+                              style: TextStyle(
+                                fontSize: 15,
+                                height: 1.2,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: -0.25,
+                                color: p.label,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (subtitle.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              subtitle,
+                              style: TextStyle(
+                                fontSize: 12,
+                                height: 1.15,
+                                fontFamily: 'monospace',
+                                color: srv.conn == ServerConn.failed
+                                    ? wordColor
+                                    : p.secondaryLabel,
+                                fontFeatures: kTabularFigures,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    if (showQuickSsh)
+                      _LiquidGlassQuickSshButton(spi: srv.spi)
+                    else if (srv.conn.busy)
+                      const SizedBox(width: ServerCardSizes.action)
+                    else
+                      ServerCardConnAction(
+                        srv: srv,
+                        selected: selected,
+                        bmcPower: bmcPower,
+                        bmcPowering: bmcPowering,
+                        onBmcPowerOn: onBmcPowerOn,
+                      ),
+                  ],
+                ),
+                if (showMeters) ...[
+                  const SizedBox(height: 9),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 20),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _liquidGlassMeter(
+                            context,
+                            palette: p,
+                            label: 'CPU',
+                            metric: cpu ?? focus,
+                            color: p.blue,
+                            stale: stale != null,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _liquidGlassMeter(
+                            context,
+                            palette: p,
+                            label: shortMetricName(libL10n.memory),
+                            metric: mem,
+                            color: p.indigo,
+                            stale: stale != null,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ] else if (focus == null &&
+                    (srv.conn.busy || srv.conn == ServerConn.failed)) ...[
+                  const SizedBox(height: 4),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 20),
+                    child: _lineMiddle(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (!getIt.isRegistered<SettingStore>()) {
+      return buildRow(false);
+    }
+    return ValBuilder(
+      listenable: Stores.setting.iosMinimalHostList.listenable(),
+      builder: buildRow,
+    );
+  }
+
+  Widget _liquidGlassMeter(
+    BuildContext context, {
+    required LiquidGlassPalette palette,
+    required String label,
+    required ServerMetric? metric,
+    required Color color,
+    required bool stale,
+  }) {
+    final over = metric?.over ?? false;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10.5,
+                height: 1,
+                fontWeight: FontWeight.w600,
+                color: palette.tertiaryLabel,
+              ),
+              maxLines: 1,
+            ),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(
+                metric?.value ?? '—',
+                textAlign: TextAlign.end,
+                style: TextStyle(
+                  fontSize: 11,
+                  height: 1,
+                  fontWeight: FontWeight.w600,
+                  color: over ? palette.orange : palette.secondaryLabel,
+                  fontFeatures: kTabularFigures,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        MiniProgressBar(
+          value: metric?.percent ?? 0,
+          height: 3.5,
+          color: over ? palette.orange : color,
+          backgroundColor: palette.isDark
+              ? Colors.white.withValues(alpha: 0.10)
+              : Colors.black.withValues(alpha: 0.06),
+          over: over,
+          stale: stale,
+        ),
+      ],
     );
   }
 
@@ -755,4 +1028,38 @@ class ServerCardTile extends StatelessWidget {
       srv.needsInteractiveAuth ? StatePalette.warn : StatePalette.failed,
     _ => Colors.grey,
   };
+}
+
+class _LiquidGlassQuickSshButton extends ConsumerWidget {
+  const _LiquidGlassQuickSshButton({required this.spi});
+
+  final Spi spi;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    return Tooltip(
+      message: libL10n.terminal,
+      child: Semantics(
+        button: true,
+        label: '${libL10n.terminal} ${spi.name}',
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            unawaited(HapticFeedback.lightImpact());
+            ref.read(terminalRequestsProvider.notifier).add(spi);
+            ref.read(homeTabRequestProvider.notifier).go(AppTab.ssh);
+          },
+          child: LiquidGlassCapsule(
+            width: 34,
+            height: 34,
+            child: Center(
+              child: Icon(Icons.terminal_rounded, size: 17, color: p.blue),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

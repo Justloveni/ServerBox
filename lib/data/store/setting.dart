@@ -605,6 +605,7 @@ class SettingStore extends SqliteStore with ThemeSettings {
     'agentLocalExec',
     'appMcp',
     'liveActivity',
+    'iosLiquidGlass',
     // Whether the app switcher card blurs this device's content: the same
     // "readable without unlocking" question as `liveActivity`, answered about
     // this machine's screen, not a preference worth carrying.
@@ -968,14 +969,23 @@ class SettingStore extends SqliteStore with ThemeSettings {
   /// The connection count (`2/4`) on the server tab (#1637).
   late final serverTabConnBadge = propertyDefault('serverTabConnBadge', true);
 
+  /// Whether to render the iOS 26 Liquid Glass aesthetic and floating glass
+  /// navigation chrome. Defaults to enabled on iOS.
+  late final iosLiquidGlass = propertyDefault('iosLiquidGlass', isIOS);
+
+  /// Whether compact host rows hide mini CPU/RAM bars for a minimal host list.
+  late final iosMinimalHostList = propertyDefault('iosMinimalHostList', false);
+
   /// Tabs at home page
   ///
   /// [AppTab.defaultOrder] rather than `AppTab.values`: the two differ, and
   /// the difference is which tab the bar has room for.
   late final homeTabs = listProperty(
     'homeTabs',
-    defaultValue: AppTab.defaultOrder,
-    fromObj: AppTab.parseAppTabsFromObj,
+    defaultValue: isIOS ? AppTab.iosDefaultOrder : AppTab.defaultOrder,
+    fromObj: (raw) => raw == null
+        ? (isIOS ? AppTab.iosDefaultOrder : AppTab.defaultOrder)
+        : AppTab.parseAppTabsFromObj(raw),
     toObj: (val) {
       return val?.map((e) => e.name).toList() ?? [];
     },

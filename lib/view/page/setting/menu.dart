@@ -5,7 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:server_box/core/extension/context/locale.dart';
 import 'package:server_box/data/model/app/feature.dart';
 import 'package:server_box/data/model/app/keybinding.dart';
+import 'package:server_box/data/model/app/tab.dart';
 import 'package:server_box/data/provider/app/keybindings.dart';
+import 'package:server_box/data/store/setting.dart';
+import 'package:server_box/data/store/stores.dart';
+import 'package:server_box/view/page/home_tab.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 import 'package:server_box/view/widget/marked_title.dart';
 import 'package:server_box/view/widget/search_pill.dart';
 
@@ -190,13 +196,19 @@ final class SettingsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final liquidGlass = LiquidGlassTheme.isActive(context);
     return ListView(
       key: settingsMenuKey,
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+      padding: EdgeInsets.symmetric(
+        horizontal: liquidGlass ? 14 : 13,
+        vertical: 8,
+      ),
       children: [
         Padding(padding: const EdgeInsets.only(bottom: 9), child: search),
         if (results case final results?)
           results
+        else if (liquidGlass)
+          ..._buildLiquidGlassSections(context)
         else
           for (final (index, node) in nodes.indexed) ...[
             if (node.groupTitle case final groupTitle?)
@@ -219,6 +231,192 @@ final class SettingsList extends StatelessWidget {
             ),
           ],
       ],
+    );
+  }
+
+  List<Widget> _buildLiquidGlassSections(BuildContext context) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    final sections = <({String? title, List<SettingsNode> items})>[];
+    for (final node in nodes) {
+      if (node.groupTitle != null || sections.isEmpty) {
+        sections.add((title: node.groupTitle, items: [node]));
+      } else {
+        sections.last.items.add(node);
+      }
+    }
+
+    final out = <Widget>[];
+    for (final (secIndex, sec) in sections.indexed) {
+      if (sec.title case final groupTitle?) {
+        out.add(
+          _SettingsGroupHeading(
+            groupTitle,
+            first: secIndex == 0,
+            compact: false,
+          ),
+        );
+      }
+      out.add(
+        CardX(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (rowIndex, node) in sec.items.indexed) ...[
+                if (rowIndex > 0)
+                  Divider(
+                    height: 0.5,
+                    thickness: 0.5,
+                    indent: 56,
+                    color: p.hairline,
+                  ),
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 1,
+                  ),
+                  horizontalTitleGap: 12,
+                  leading:
+                      node.leading?.call(30) ??
+                      LiquidGlassIconBadge(
+                        icon: node.icon,
+                        color: _badgeColor(node.id, p),
+                      ),
+                  title: node.titleWidget(
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: -0.2,
+                      color: p.label,
+                    ),
+                  ),
+                  subtitle: node.subtitle?.call(),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 6,
+                    children: [
+                      if (node.badge case final badge?) badge(),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: p.tertiaryLabel,
+                      ),
+                    ],
+                  ),
+                  onTap: () => onTap(node),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (getIt.isRegistered<SettingStore>()) {
+      out.add(
+        _SettingsGroupHeading(
+          l10n.advancedModules,
+          first: false,
+          compact: false,
+        ),
+      );
+      out.add(const _AdvancedModulesQuickCard());
+    }
+    out.add(const SizedBox(height: 16));
+    return out;
+  }
+
+  static Color _badgeColor(String id, LiquidGlassPalette p) => switch (id) {
+    'app' => p.blue,
+    'plugins' => p.purple,
+    'ai' => p.indigo,
+    'server' => p.teal,
+    'terminal' => p.isDark ? const Color(0xFF48484A) : const Color(0xFF3A3A3C),
+    'file' => p.blue,
+    'container' => p.teal,
+    'credentials' => p.orange,
+    'network' => p.green,
+    'backup' => p.indigo,
+    'about' => p.gray,
+    _ => p.blue,
+  };
+}
+
+class _AdvancedModulesQuickCard extends StatelessWidget {
+  const _AdvancedModulesQuickCard();
+
+  static IconData _iconFor(AppTab tab) => switch (tab) {
+    AppTab.agent => Icons.auto_awesome_outlined,
+    AppTab.virt => Icons.layers_outlined,
+    AppTab.remoteDesktop => Icons.desktop_windows_outlined,
+    AppTab.monitor => Icons.monitor_heart_outlined,
+    AppTab.workspace => Icons.view_quilt_outlined,
+    AppTab.snippet => Icons.code_rounded,
+    _ => Icons.extension_outlined,
+  };
+
+  static Color _colorFor(AppTab tab, LiquidGlassPalette p) => switch (tab) {
+    AppTab.agent => p.indigo,
+    AppTab.virt => p.purple,
+    AppTab.remoteDesktop => p.teal,
+    AppTab.monitor => p.green,
+    AppTab.workspace => p.blue,
+    AppTab.snippet => p.orange,
+    _ => p.gray,
+  };
+
+  void _toggle(AppTab tab, bool enable) {
+    final current = List<AppTab>.from(Stores.setting.homeTabs.fetch());
+    if (enable) {
+      if (!current.contains(tab)) {
+        current.add(tab);
+      }
+    } else {
+      if (current.length <= 1) return;
+      current.remove(tab);
+    }
+    Stores.setting.homeTabs.put(current);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    return ValBuilder(
+      listenable: Stores.setting.homeTabs.listenable(),
+      builder: (enabledTabs) {
+        final enabledSet = enabledTabs.toSet();
+        return CardX(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (index, tab) in AppTab.advancedModules.indexed) ...[
+                if (index > 0)
+                  Divider(
+                    height: 0.5,
+                    thickness: 0.5,
+                    indent: 56,
+                    color: p.hairline,
+                  ),
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 1,
+                  ),
+                  horizontalTitleGap: 12,
+                  leading: LiquidGlassIconBadge(
+                    icon: _iconFor(tab),
+                    color: _colorFor(tab, p),
+                  ),
+                  title: tab.listTitle,
+                  trailing: Switch(
+                    value: enabledSet.contains(tab),
+                    onChanged: (v) => _toggle(tab, v),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }

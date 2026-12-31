@@ -8902,5 +8902,17 @@
   "checkingUpdate": "Checking…",
   "@checkingUpdate": {
     "description": "Status text shown while checking for app updates."
+  },
+  "iosLiquidGlass": "Liquid Glass",
+  "@iosLiquidGlass": {
+    "description": "Toggle label for the iOS 26 Liquid Glass translucent interface style."
+  },
+  "iosMinimalHostList": "Minimal host rows",
+  "@iosMinimalHostList": {
+    "description": "Toggle label to hide mini CPU and memory bars on compact host rows."
+  },
+  "advancedModules": "Advanced modules",
+  "@advancedModules": {
+    "description": "Settings group header for toggling optional modules on the bottom tab bar."
   }
 }

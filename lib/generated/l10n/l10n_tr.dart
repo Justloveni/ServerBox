@@ -7447,4 +7447,13 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get checkingUpdate => 'Denetleniyor…';
+
+  @override
+  String get iosLiquidGlass => 'Liquid Glass';
+
+  @override
+  String get iosMinimalHostList => 'Minimal host rows';
+
+  @override
+  String get advancedModules => 'Advanced modules';
 }

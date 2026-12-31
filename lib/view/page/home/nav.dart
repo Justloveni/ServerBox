@@ -109,10 +109,43 @@ extension _HomePageStrip on _HomePageState {
         // synced, is more than a phone has room for. Less the side insets the
         // bar keeps clear of.
         final room = width.isFinite ? width : MediaQuery.sizeOf(context).width;
-        final shown = _barTabs
-            .take(NavBarMetrics.capacity(room - MediaQuery.paddingOf(context).horizontal))
-            .toList();
+        final liquidGlass = LiquidGlassTheme.isActive(context);
+        final avail = room - MediaQuery.paddingOf(context).horizontal;
+        final maxTabs = liquidGlass
+            ? (((avail - 2 * LiquidGlassTheme.dockHorizontalMargin) ~/ 66)
+                      .clamp(2, 5) -
+                  1)
+            : NavBarMetrics.capacity(avail);
+        final shown = _barTabs.take(maxTabs).toList();
         final overflow = _tabs.length - shown.length;
+        final currentTab =
+            _selectIndex.value >= 0 && _selectIndex.value < _tabs.length
+            ? _tabs[_selectIndex.value]
+            : null;
+
+        if (liquidGlass) {
+          return AppNavBar(
+            key: _navKey,
+            selectedIndex: _settingsOpen ? -1 : _selectIndex.value,
+            items: [
+              for (final tab in shown)
+                tab.navRailItem(onMenu: _navMenuFor(tab)),
+            ],
+            onSelected: _onDestinationSelected,
+            settingsItem: NavRailItem(
+              icon: const ThemedIcon(Icons.settings_outlined),
+              selectedIcon: const ThemedIcon(Icons.settings),
+              label: libL10n.setting,
+            ),
+            settingsSelected: _settingsOpen,
+            onSettingsTap: _openSettings,
+            onSettingsLongPress: overflow > 0
+                ? () => unawaited(_showMoreSheet(shown.length))
+                : null,
+            darkOverlay: currentTab == AppTab.ssh && !_settingsOpen,
+          );
+        }
+
         return AppNavBar(
           key: _navKey,
           // Out of range past the bar's own tabs: what is open is behind

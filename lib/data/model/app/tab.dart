@@ -57,6 +57,22 @@ enum AppTab {
   /// this list, read at launch, so both are behind "more" there.
   static const defaultOrder = [server, ssh, file, agent];
 
+  /// Streamlined default tabs on iOS; Settings sits directly as the 4th slot
+  /// on the floating Liquid Glass tab pill, while heavier modules stay one tap
+  /// away in Settings.
+  static const iosDefaultOrder = [server, ssh, file];
+
+  /// Lower-frequency or power-user modules that can be toggled onto the bottom
+  /// bar from Settings.
+  static const advancedModules = [
+    agent,
+    virt,
+    remoteDesktop,
+    monitor,
+    workspace,
+    snippet,
+  ];
+
   /// The tabs not in [enabled], in declaration order — what "more" holds.
   ///
   /// Settings is not among them, and is not an [AppTab] at all: it is a

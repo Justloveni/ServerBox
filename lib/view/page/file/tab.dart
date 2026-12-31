@@ -24,6 +24,7 @@ import 'package:server_box/view/page/file/server_file.dart';
 import 'package:server_box/view/page/file/show_transfers.dart';
 import 'package:server_box/view/widget/dist_icon.dart';
 import 'package:server_box/view/widget/group_title.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 import 'package:server_box/view/widget/pane_settings.dart';
 import 'package:server_box/view/widget/search_pill.dart';
 import 'package:server_box/view/widget/status/server_side_tile.dart';
@@ -749,6 +750,9 @@ class _FileTabPageState extends ConsumerState<FileTabPage>
 
   Widget _buildNarrowSessions() {
     return Scaffold(
+      backgroundColor: LiquidGlassTheme.shouldPaintAmbientBackdrop(context)
+          ? Colors.transparent
+          : null,
       appBar: _tabBar,
       body: SessionTabsView<FileSession>(
         controller: _sessions,

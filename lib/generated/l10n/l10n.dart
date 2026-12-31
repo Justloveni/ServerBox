@@ -12718,6 +12718,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Checking…'**
   String get checkingUpdate;
+
+  /// Toggle label for the iOS 26 Liquid Glass translucent interface style.
+  ///
+  /// In en, this message translates to:
+  /// **'Liquid Glass'**
+  String get iosLiquidGlass;
+
+  /// Toggle label to hide mini CPU and memory bars on compact host rows.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimal host rows'**
+  String get iosMinimalHostList;
+
+  /// Settings group header for toggling optional modules on the bottom tab bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced modules'**
+  String get advancedModules;
 }
 
 class _AppLocalizationsDelegate

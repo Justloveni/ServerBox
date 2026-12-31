@@ -21,6 +21,64 @@ extension _Widgets on _FileBrowserPageState {
 
     final scheme = Theme.of(context).colorScheme;
     final canBack = _path.canGoBack;
+    final liquidGlass = LiquidGlassTheme.isActive(context);
+
+    final row = Row(
+      children: [
+        if (!widget.args.isPickDir) ...[
+          Btn.icon(
+            text: l10n.back,
+            icon: Icon(
+              Icons.arrow_back,
+              size: 18,
+              color: canBack
+                  ? null
+                  : scheme.onSurface.withValues(alpha: 0.38),
+            ),
+            onTap: canBack
+                ? () {
+                    if (_path.goBack()) refresh();
+                  }
+                : null,
+          ),
+          if (widget.args.homePath case final home?)
+            Btn.icon(
+              text: l10n.homeDir,
+              icon: const Icon(Icons.home_outlined, size: 18),
+              onTap: () => goTo(home),
+            ),
+          const SizedBox(width: 4),
+        ],
+        Expanded(child: _buildPathBar()),
+        // Picking ends here and nowhere else: the caller asked for
+        // a path back, and this is the only thing that returns one.
+        if (widget.args.isPickDir) ...[
+          const SizedBox(width: 4),
+          Btn.icon(
+            text: libL10n.ok,
+            icon: const Icon(Icons.done, size: 18),
+            onTap: () => context.pop(_path.path),
+          ),
+        ] else
+          const SizedBox(width: 4),
+      ],
+    );
+
+    if (liquidGlass) {
+      return SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+          child: LiquidGlassSurface(
+            height: 46,
+            borderRadius: BorderRadius.circular(23),
+            blurSigma: 22,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: row,
+          ),
+        ),
+      );
+    }
 
     return ColoredBox(
       color: scheme.surface,
@@ -38,46 +96,7 @@ extension _Widgets on _FileBrowserPageState {
               height: CustomAppBar.appBarHeight,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Row(
-                  children: [
-                    if (!widget.args.isPickDir) ...[
-                      Btn.icon(
-                        text: l10n.back,
-                        icon: Icon(
-                          Icons.arrow_back,
-                          size: 18,
-                          color: canBack
-                              ? null
-                              : scheme.onSurface.withValues(alpha: 0.38),
-                        ),
-                        onTap: canBack
-                            ? () {
-                                if (_path.goBack()) refresh();
-                              }
-                            : null,
-                      ),
-                      if (widget.args.homePath case final home?)
-                        Btn.icon(
-                          text: l10n.homeDir,
-                          icon: const Icon(Icons.home_outlined, size: 18),
-                          onTap: () => goTo(home),
-                        ),
-                      const SizedBox(width: 4),
-                    ],
-                    Expanded(child: _buildPathBar()),
-                    // Picking ends here and nowhere else: the caller asked for
-                    // a path back, and this is the only thing that returns one.
-                    if (widget.args.isPickDir) ...[
-                      const SizedBox(width: 4),
-                      Btn.icon(
-                        text: libL10n.ok,
-                        icon: const Icon(Icons.done, size: 18),
-                        onTap: () => context.pop(_path.path),
-                      ),
-                    ] else
-                      const SizedBox(width: 4),
-                  ],
-                ),
+                child: row,
               ),
             ),
           ],
@@ -701,7 +720,10 @@ extension _Widgets on _FileBrowserPageState {
           );
         }
 
-        const padding = EdgeInsets.symmetric(vertical: 10, horizontal: 13);
+        final bottomPad = LiquidGlassTheme.isActive(context)
+            ? MediaQuery.paddingOf(context).bottom + 10
+            : 10.0;
+        final padding = EdgeInsets.fromLTRB(13, 10, 13, bottomPad);
         return FadeIn(
           key: ValueKey(_path.path),
           child: ListView.builder(
@@ -918,10 +940,45 @@ extension _Widgets on _FileBrowserPageState {
         );
       }
 
+      final liquidGlass = LiquidGlassTheme.isActive(context);
+      final Widget leadingWidget;
+      if (liquidGlass) {
+        final p = LiquidGlassTheme.paletteOf(context);
+        final tint = entry.isDir ? p.blue : p.indigo;
+        leadingWidget = Container(
+          width: 34,
+          height: 34,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            color: tint.withValues(alpha: p.isDark ? 0.20 : 0.12),
+            border: Border.all(
+              color: tint.withValues(alpha: p.isDark ? 0.28 : 0.18),
+              width: 0.7,
+            ),
+          ),
+          child: IconTheme.merge(
+            data: IconThemeData(size: 19, color: tint),
+            child: icon,
+          ),
+        );
+      } else {
+        leadingWidget = icon;
+      }
+
       return CardX(
         child: ListTile(
-          leading: icon,
-          title: Text(label ?? entry.name),
+          leading: leadingWidget,
+          title: Text(
+            label ?? entry.name,
+            style: liquidGlass
+                ? const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: -0.2,
+                  )
+                : null,
+          ),
           subtitle: details.isEmpty
               ? null
               : Text(details.join('\n'), style: UIs.textGrey),
@@ -936,12 +993,16 @@ extension _Widgets on _FileBrowserPageState {
           shape: dropHighlight
               ? RoundedRectangleBorder(
                   side: BorderSide(color: UIs.primaryColor, width: 2),
-                  borderRadius: BorderRadius.circular(13),
+                  borderRadius: BorderRadius.circular(
+                    liquidGlass ? LiquidGlassTheme.cardRadius : 13,
+                  ),
                 )
               : isCursor
               ? RoundedRectangleBorder(
                   side: BorderSide(color: UIs.primaryColor, width: 1.5),
-                  borderRadius: BorderRadius.circular(13),
+                  borderRadius: BorderRadius.circular(
+                    liquidGlass ? LiquidGlassTheme.cardRadius : 13,
+                  ),
                 )
               : null,
         ).onSecondary(onSecondaryTap),

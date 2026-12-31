@@ -7448,4 +7448,13 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get checkingUpdate => 'Yoxlanılır…';
+
+  @override
+  String get iosLiquidGlass => 'Liquid Glass';
+
+  @override
+  String get iosMinimalHostList => 'Minimal host rows';
+
+  @override
+  String get advancedModules => 'Advanced modules';
 }

@@ -27,10 +27,13 @@ extension _HomePageSettings on _HomePageState {
           return ExcludeFocus(excluding: settingsOpen, child: child!);
         },
         child: ScaffoldMessenger(
-          child: Scaffold(
-            backgroundColor: Colors.transparent,
-            body: _buildTabPages(),
-            bottomNavigationBar: bar,
+          child: Builder(
+            builder: (ctx) => Scaffold(
+              backgroundColor: Colors.transparent,
+              extendBody: LiquidGlassTheme.isActive(ctx) && bar != null,
+              body: _buildTabPages(),
+              bottomNavigationBar: bar,
+            ),
           ),
         ),
       ),

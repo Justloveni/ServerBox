@@ -124,7 +124,11 @@ extension _SettingsLayout on _SettingsPageState {
           leading: activeOverride?.leading ?? defaultWideLeading,
         );
 
+        final paintAmbient = LiquidGlassTheme.shouldPaintAmbientBackdrop(
+          context,
+        );
         final page = Scaffold(
+          backgroundColor: paintAmbient ? Colors.transparent : null,
           // None on a wide window. The menu says which subject, the header over
           // the content says which page and carries the buttons that act on it,
           // and the settings are shown beside the rail rather than over it — so
@@ -228,7 +232,10 @@ extension _SettingsLayout on _SettingsPageState {
             }
             _onBack();
           },
-          child: page,
+          child: LiquidGlassAmbientBackdrop(
+            enabled: paintAmbient,
+            child: page,
+          ),
         );
       },
     );

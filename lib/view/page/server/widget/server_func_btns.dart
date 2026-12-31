@@ -31,6 +31,8 @@ import 'package:server_box/view/page/port_forward.dart';
 import 'package:server_box/view/page/server/widget/server_power.dart';
 import 'package:server_box/view/page/ssh/snippet_run.dart';
 import 'package:server_box/view/widget/edge_fade_scroll.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 import 'package:server_box/view/widget/plugin_glyph.dart';
 import 'package:server_box/view/widget/plugin_picker_sheet.dart';
 
@@ -245,11 +247,13 @@ class ServerFuncBar extends StatelessWidget {
           0.0,
           kFuncBarMaxWidth,
         );
+        final bottomInset = MediaQuery.paddingOf(context).bottom;
+        final dockBottom = LiquidGlassTheme.isActive(context) && bottomInset > 50
+            ? bottomInset + 6.0
+            : math.max(12.0, bottomInset);
         return Center(
           child: Padding(
-            padding: EdgeInsets.only(
-              bottom: math.max(12.0, MediaQuery.paddingOf(context).bottom),
-            ),
+            padding: EdgeInsets.only(bottom: dockBottom),
             child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: available),
               child: ServerFuncBtns(
@@ -888,6 +892,16 @@ class _FrostedDockSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (LiquidGlassTheme.isActive(context)) {
+      return LiquidGlassSurface(
+        height: height,
+        width: width,
+        borderRadius: BorderRadius.circular(height / 2),
+        blurSigma: 22,
+        grouped: true,
+        child: child,
+      );
+    }
     final scheme = Theme.of(context).colorScheme;
     final dark = context.isDark;
     final tint = dark

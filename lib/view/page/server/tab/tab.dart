@@ -81,6 +81,7 @@ import 'package:server_box/view/page/uptimer/common.dart';
 import 'package:server_box/view/page/uptimer/detail.dart';
 import 'package:server_box/view/page/uptimer/edit.dart';
 import 'package:server_box/view/widget/dist_icon.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 import 'package:server_box/view/widget/pane_settings.dart';
 import 'package:server_box/view/widget/route_delete_confirm.dart';
 import 'package:server_box/view/widget/server_sort_rows.dart';
@@ -870,6 +871,9 @@ class _ServerPageState extends ConsumerState<ServerPage>
     List<StatusCardItem> filtered = const [],
   }) {
     return Scaffold(
+      backgroundColor: LiquidGlassTheme.shouldPaintAmbientBackdrop(context)
+          ? Colors.transparent
+          : null,
       appBar: bare ? null : _buildTagBar(openItem, filtered),
       body: ServerTextScale(
         child: SafeArea(top: false, bottom: false, child: child),

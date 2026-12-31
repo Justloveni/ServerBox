@@ -72,6 +72,24 @@ extension AppSettingEntries on AppSettingsHost {
         SettingsRow(r.label, r.build, keywords: r.keywords);
     return [
       SettingsGroup(libL10n.theme, [
+        SettingsRow(
+          l10n.iosLiquidGlass,
+          () => ListTile(
+            leading: const Icon(Icons.blur_on_rounded),
+            title: Text(l10n.iosLiquidGlass),
+            trailing: StoreSwitch(prop: Stores.setting.iosLiquidGlass),
+          ),
+          keywords: 'liquid glass ios cupertino blur translucent',
+        ),
+        SettingsRow(
+          l10n.iosMinimalHostList,
+          () => ListTile(
+            leading: const Icon(Icons.view_headline_rounded),
+            title: Text(l10n.iosMinimalHostList),
+            trailing: StoreSwitch(prop: Stores.setting.iosMinimalHostList),
+          ),
+          keywords: 'minimal compact host list cpu ram bars',
+        ),
         ...appearance.themeRows().map(row),
         if (isMobile)
           SettingsRow(

@@ -114,6 +114,12 @@ extension _HomePageTabs on _HomePageState {
     if (_selectIndex.value == index) return;
     _selectIndex.value = index;
     _rememberTab(index);
+    if (LiquidGlassTheme.isActive(context)) {
+      _switchingPage = true;
+      _pageController.jumpToPage(index);
+      _switchingPage = false;
+      return;
+    }
     _switchingPage = true;
     _pageController.animateToPage(
       index,

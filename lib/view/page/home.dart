@@ -41,6 +41,7 @@ import 'package:server_box/view/page/server/widget/server_share.dart';
 import 'package:server_box/view/page/setting/entries/home_tabs.dart';
 import 'package:server_box/view/page/setting/entry.dart';
 import 'package:server_box/view/tray.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 import 'package:server_box/view/widget/nav_bar.dart';
 import 'package:server_box/view/widget/nav_rail.dart';
 
@@ -477,7 +478,10 @@ class _HomePageState extends ConsumerState<HomePage>
     // globe ran under the home indicator.
     Widget mainContent(bool narrow, Rect? column, Size area) => ListenableBuilder(
       listenable: _selectIndex,
-      builder: (_, _) => Scaffold(
+      builder: (ctx, _) => Scaffold(
+        backgroundColor: LiquidGlassTheme.shouldPaintAmbientBackdrop(ctx)
+            ? Colors.transparent
+            : null,
         // The keyboard is the tabs' Scaffold's and each page's to make room
         // for: shrunk here, the bar inside the tabs' page sat on top of it.
         resizeToAvoidBottomInset: false,
