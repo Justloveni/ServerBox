@@ -809,7 +809,7 @@ jobs:
       APP_NAME: ${{ needs.reproducibilityCheck.outputs.appName }}
       BUILD_NUMBER: ${{ needs.reproducibilityCheck.outputs.buildNumber }}
     runs-on: ${{ inputs.ios_runner || 'macos-26-intel' }}
-    timeout-minutes: 45
+    timeout-minutes: 120
     # See `buildMacOS` — publication is one job, and it is the only one that
     # needs to write.
     permissions:
@@ -834,6 +834,17 @@ jobs:
         run: |
           rustup component add llvm-tools
           rustup target add aarch64-apple-ios aarch64-apple-ios-sim aarch64-unknown-linux-musl
+      - name: Resolve submodule revisions
+        id: packages
+        shell: bash
+        run: echo "tree=$(git rev-parse HEAD:packages)" >> "$GITHUB_OUTPUT"
+      - name: Restore iOS native build hook cache
+        id: ios-hooks-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .dart_tool/hooks_runner
+          key: ios-hooks-${{ runner.os }}-${{ runner.arch }}-${{ steps.packages.outputs.tree }}-${{ hashFiles('pubspec.lock', 'Cargo.lock', 'crates/**', 'hook/**', 'native/tailscale/**') }}
+          restore-keys: ios-hooks-${{ runner.os }}-${{ runner.arch }}-
       - name: Download bundled plugins
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -842,9 +853,15 @@ jobs:
       - name: Build (unsigned)
         shell: bash
         run: |
-          flutter build ios --release --no-codesign \
+          flutter build ios --release --no-codesign --verbose \
             --build-number="${BUILD_NUMBER}" \
             --build-name="1.0.${BUILD_NUMBER}"
+      - name: Save iOS native build hook cache
+        if: steps.ios-hooks-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .dart_tool/hooks_runner
+          key: ios-hooks-${{ runner.os }}-${{ runner.arch }}-${{ steps.packages.outputs.tree }}-${{ hashFiles('pubspec.lock', 'Cargo.lock', 'crates/**', 'hook/**', 'native/tailscale/**') }}
       # The engine is on by default: fl_tty's hook fetches the libraries the
       # fork published for the revision its gitlink names and links them into
       # fl_tty.framework. This is what says it arrived — a build without it
