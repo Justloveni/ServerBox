@@ -97,9 +97,11 @@ final class LiquidGlassPalette {
     canvasTop: Color(0xFFF2F2F7),
     canvasMid: Color(0xFFF2F2F7),
     canvasBottom: Color(0xFFF2F2F7),
-    orbA: Color(0x00000000),
-    orbB: Color(0x00000000),
-    orbC: Color(0x00000000),
+    // A restrained atmospheric wash keeps the grouped iOS canvas from
+    // reading as a flat grey sheet, while remaining quiet behind content.
+    orbA: Color(0x16007AFF),
+    orbB: Color(0x0D8E7CFF),
+    orbC: Color(0x0A30B0C7),
     cardTop: Color(0xFFFFFFFF),
     cardBottom: Color(0xFFFFFFFF),
     cardBorder: Color(0x0D000000),
@@ -140,9 +142,11 @@ final class LiquidGlassPalette {
     canvasTop: Color(0xFF000000),
     canvasMid: Color(0xFF000000),
     canvasBottom: Color(0xFF000000),
-    orbA: Color(0x00000000),
-    orbB: Color(0x00000000),
-    orbC: Color(0x00000000),
+    // Near-black remains the terminal canvas; these low-opacity glows only
+    // add depth to the surrounding app surfaces and never tint SSH output.
+    orbA: Color(0x120A84FF),
+    orbB: Color(0x0A5E5CE6),
+    orbC: Color(0x0830B0C7),
     cardTop: Color(0xFF141418),
     cardBottom: Color(0xFF141418),
     cardBorder: Color(0x14FFFFFF),
