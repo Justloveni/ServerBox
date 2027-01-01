@@ -174,7 +174,7 @@ class LiquidGlassHostsHeader extends StatelessWidget {
     final allSelected = currentTag.isEmpty || currentTag == TagSwitcher.kDefaultTag;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -189,7 +189,7 @@ class LiquidGlassHostsHeader extends StatelessWidget {
               color: p.label,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           LiquidGlassSearchPill(
             controller: search.text,
             hint: l10n.searchHostsPlaceholder,
@@ -197,7 +197,7 @@ class LiquidGlassHostsHeader extends StatelessWidget {
             onClear: search.end,
           ),
           if (tags.isNotEmpty || !allSelected) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,
@@ -269,10 +269,10 @@ class LiquidGlassMonitorSummaryCard extends ConsumerWidget {
         '${l10n.monitorStatUnread} $unread';
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
       child: LiquidGlassControl(
-        height: 66,
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+        height: 62,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         onTap: () => ref
             .read(homeTabRequestProvider.notifier)
             .go(AppTab.monitor),
@@ -283,7 +283,7 @@ class LiquidGlassMonitorSummaryCard extends ConsumerWidget {
               color: p.blue,
               bottomColor: p.blue,
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -299,12 +299,12 @@ class LiquidGlassMonitorSummaryCard extends ConsumerWidget {
                       color: p.label,
                     ),
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 2),
                   Text(
                     summary,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: p.secondaryLabel),
+                    style: TextStyle(fontSize: 11.5, color: p.secondaryLabel),
                   ),
                 ],
               ),
