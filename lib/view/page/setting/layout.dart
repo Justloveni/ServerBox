@@ -478,7 +478,17 @@ extension _SettingsLayout on _SettingsPageState {
     // twice — and nothing over a leaf, which has no level under it to show.
     final entered = ui.path.lastOrNull;
     final level = entered == null || entered.isLeaf ? null : entered;
-    final space = level == null ? 0.0 : kSettingsTabsHeight + kSettingsTabsMargin * 2;
+    final settingsTabsSpace = level == null
+        ? 0.0
+        : kSettingsTabsHeight + kSettingsTabsMargin * 2;
+    // The app's floating Liquid Glass dock remains visible behind root
+    // Settings. Reserve scrollable clearance for it as well as for this
+    // page's own contextual tabs, otherwise the final settings rows can sit
+    // underneath the global dock and become difficult to reach.
+    final appDockSpace = LiquidGlassTheme.isActive(context) && ui.path.isEmpty
+        ? LiquidGlassTheme.navBarClearance
+        : 0.0;
+    final space = settingsTabsSpace + appDockSpace;
     final reduceMotion = context.reduceMotion;
 
     return Stack(
