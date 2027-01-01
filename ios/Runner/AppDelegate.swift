@@ -216,7 +216,8 @@ import UserNotifications
 
     func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
         GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-        LiquidGlassTabBarFactory.register(with: engineBridge.applicationRegistrar)
+        let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "LiquidGlassTabBarFactory")
+        LiquidGlassTabBarFactory.register(with: registrar)
         setupMethodChannels(binaryMessenger: engineBridge.applicationRegistrar.messenger())
     }
 
