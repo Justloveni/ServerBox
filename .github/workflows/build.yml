@@ -32,6 +32,8 @@ on:
           - 'xcode-27'
           - 'macos-15-intel'
   push:
+    branches:
+      - "feat/ios-liquid-glass-ui"
     tags:
       - "v*"
 
@@ -147,8 +149,13 @@ jobs:
           verify_only="monitor publish_ios"
 
           if [[ "$IS_DISPATCH" != "true" || -z "${REQUESTED//[[:space:]]/}" ]]; then
-            # A tag push, or a dispatch that named nothing: everything runs.
-            selected="android ios linux windows macos monitor"
+            # A push to the dedicated iOS redesign branch builds only iOS.
+            # Tag pushes and empty manual dispatches retain the full matrix.
+            if [[ "$GITHUB_REF_TYPE" == "branch" && "$GITHUB_REF_NAME" == "feat/ios-liquid-glass-ui" ]]; then
+              selected="ios"
+            else
+              selected="android ios linux windows macos monitor"
+            fi
           else
             selected=""
             bad=()
