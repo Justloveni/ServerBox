@@ -110,6 +110,31 @@ const _kVirtKeyRowHeight = 37.0;
 /// And the dots under them, when there is more than one page of rows.
 const _kVirtKeyDotsHeight = 9.0;
 
+/// Lean iOS terminal chrome: soft, low-saturation blue-grey surfaces, the
+/// same in spirit in both modes. The terminal itself is a soft dark card
+/// (never pure black) on a page that follows the light/dark mode; capsules,
+/// virtual keys and the metrics bar share the tile/fg pair so no single
+/// control stands out. Keep in sync with the copy in `metrics_bar.dart`.
+abstract final class _LeanTerm {
+  static const pageLight = Color(0xFFF2F3F6);
+  static const pageDark = Color(0xFF14161B);
+  static const termBg = Color(0xFF1D2027);
+  static const tileLight = Color(0xFFFFFFFF);
+  static const tileDark = Color(0xFF23262F);
+  static const fgLight = Color(0xFF2C3038);
+  static const fgDark = Color(0xFFE7E9EE);
+
+  /// Muted blue, for an armed modifier / the current page dot only.
+  static const accent = Color(0xFF6E8CAE);
+
+  static Color page(bool dark) => dark ? pageDark : pageLight;
+  static Color tile(bool dark) => dark ? tileDark : tileLight;
+  static Color fg(bool dark) => dark ? fgDark : fgLight;
+  static Color hairline(bool dark) => dark
+      ? Colors.white.withValues(alpha: 0.08)
+      : Colors.black.withValues(alpha: 0.06);
+}
+
 /// How this page owns its [TerminalSession] when disposing.
 enum _SessionOwnership {
   /// Created by a standalone route: close the session on dispose.
@@ -805,8 +830,14 @@ class SSHPageState extends ConsumerState<SSHPage>
             // scaffold, letting an app wallpaper/gradient show through when
             // `termFollowAppBg` is on) — which both the terminal and virtual
             // keys are drawn on, since [TerminalView] is given
-            // `backgroundOpacity: 0`.
-            backgroundColor: hasBg ? Colors.transparent : look.background,
+            // `backgroundOpacity: 0`. Lean iOS instead puts its soft page
+            // colour here and the terminal on its own dark card (see
+            // `_buildBody`).
+            backgroundColor: hasBg
+                ? Colors.transparent
+                : isIOS
+                ? _LeanTerm.page(look.isDark)
+                : look.background,
             appBar: widget.args.notFromTab
                 ? CustomAppBar(
                     leading: BackButton(onPressed: context.pop),
@@ -823,7 +854,9 @@ class SSHPageState extends ConsumerState<SSHPage>
                       ),
                       paneLabel: tmuxPaneLabel,
                     ),
-                    centerTitle: false,
+                    // Lean iOS: host name centred, back button and actions
+                    // balanced either side of it.
+                    centerTitle: isIOS,
                     backgroundColor: Colors.transparent,
                     actions: _buildAppBarActions(),
                     bottom: TerminalHeaderProgressHairline(
@@ -1062,7 +1095,26 @@ class SSHPageState extends ConsumerState<SSHPage>
 
   String? _bgPath;
 
+  /// The lean iOS terminal theme: the chosen palette's colours on the soft
+  /// dark card, or the default dark palette's when the look is light — dark
+  /// text on the card would be unreadable, and the card is dark in both
+  /// modes. Cursor/selection stay translucent, as in [TerminalLook].
+  TerminalTheme _leanTheme(TerminalLookData look) {
+    final base = look.isDark ? look.theme : TerminalThemes.dark;
+    Color translucent(Color color, double alpha) =>
+        color.a < 0.99 ? color : color.withValues(alpha: alpha);
+    return base.copyWith(
+      background: _LeanTerm.termBg,
+      cursor: translucent(base.cursor, 0.55),
+      selection: translucent(base.selection, 0.45),
+      selectionCursor: _LeanTerm.accent,
+    );
+  }
+
   Widget _buildBody(TerminalLookData look) {
+    // Lean iOS draws the terminal as a soft dark card; a background picture
+    // the user picked still wins over the card.
+    final leanCard = isIOS && Stores.setting.sshBgImage.fetch().isEmpty;
     final letterCache = Stores.setting.letterCache.fetch();
     final appShortcuts = ref.watch(keybindingsProvider).shortcutsFor(const [
       KbScope.global,
@@ -1089,10 +1141,12 @@ class SSHPageState extends ConsumerState<SSHPage>
           enableSuggestions: letterCache,
           textStyle: _terminalStyle,
           backgroundOpacity: 0,
-          theme: look.theme,
+          theme: leanCard ? _leanTheme(look) : look.theme,
           deleteDetection: isMobile,
           autofocus: false,
-          keyboardAppearance: look.brightness,
+          keyboardAppearance: leanCard
+              ? Brightness.dark
+              : look.brightness,
           showToolbar: true,
           viewOffset: Offset(
             2 * _horizonPadding,
@@ -1204,7 +1258,26 @@ class SSHPageState extends ConsumerState<SSHPage>
               unawaited(_tmuxPageController.closePane(pane.id)),
           onToggleZoom: _tmuxPageController.toggleZoom,
         ),
-        Expanded(child: terminalContent),
+        Expanded(
+          child: leanCard
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: _LeanTerm.termBg,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.07),
+                      ),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: terminalContent,
+                    ),
+                  ),
+                )
+              : terminalContent,
+        ),
         // Lean redesign: one-tap everyday commands on iOS. "重启服务"
         // only types the prefix and leaves the service name (and Enter)
         // to the user, so a stray tap cannot restart anything.
@@ -1236,41 +1309,50 @@ class SSHPageState extends ConsumerState<SSHPage>
       ('重启服务', 'sudo systemctl restart '),
       ('df -h', 'df -h\n'),
     ];
-    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // One row of identical soft capsules, scrolling sideways if they ever
+    // outgrow the width; none is singled out by colour or size.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 6, 10, 2),
-      child: Row(
-        children: [
-          for (final (label, input) in commands) ...[
-            Expanded(
-              child: Material(
-                color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
-                borderRadius: BorderRadius.circular(999),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(999),
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    _terminal.textInput(input);
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 7),
+      padding: const EdgeInsets.only(top: 6, bottom: 2),
+      child: SizedBox(
+        height: 36,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          itemCount: commands.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 8),
+          itemBuilder: (context, i) {
+            final (label, input) = commands[i];
+            return Material(
+              color: _LeanTerm.tile(dark),
+              shape: StadiumBorder(
+                side: BorderSide(color: _LeanTerm.hairline(dark)),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  _terminal.textInput(input);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Center(
                     child: Text(
                       label,
-                      textAlign: TextAlign.center,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
+                        fontFamily: 'monospace',
                         fontSize: 13,
-                        color: scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w500,
+                        color: _LeanTerm.fg(dark).withValues(alpha: 0.88),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-            if (label != commands.last.$1) const SizedBox(width: 8),
-          ],
-        ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -1354,6 +1436,16 @@ class SSHPageState extends ConsumerState<SSHPage>
                   ),
                   child: keysStrip,
                 ),
+              )
+            : isIOS
+            ? Padding(
+                padding: EdgeInsets.fromLTRB(
+                  8,
+                  4,
+                  8,
+                  _media.viewInsets.bottom > 0 ? 4 : 6,
+                ),
+                child: keysStrip,
               )
             : keysStrip,
       ),
@@ -1648,11 +1740,15 @@ class SSHPageState extends ConsumerState<SSHPage>
     final group = _introGroup;
     final available = !_virtKeysUnavailable.contains(item);
     final liquidGlass = LiquidGlassTheme.isActive(context);
+    // Lean iOS (when liquid glass is off): every key the same soft tile.
+    final lean = isIOS && !liquidGlass;
     final p = liquidGlass
         ? LiquidGlassTheme.paletteOf(context, forceDark: isDark)
         : null;
     final baseColor = liquidGlass
         ? (selected ? Colors.white : p!.label)
+        : lean
+        ? (selected ? Colors.white : _LeanTerm.fg(isDark))
         : (selected
               ? UIs.primaryColor
               : (isDark ? Colors.white : Colors.black));
@@ -1664,7 +1760,7 @@ class SSHPageState extends ConsumerState<SSHPage>
         ? Icon(
             item.icon,
             size: liquidGlass ? 16 : 17,
-            color: liquidGlass
+            color: liquidGlass || lean
                 ? fgColor
                 : (group == null && !available
                       ? (isDark ? Colors.white : Colors.black).withValues(
@@ -1676,8 +1772,12 @@ class SSHPageState extends ConsumerState<SSHPage>
             item.text,
             style: TextStyle(
               color: fgColor,
-              fontSize: liquidGlass ? 13 : 15,
-              fontWeight: liquidGlass
+              fontSize: liquidGlass
+                  ? 13
+                  : lean
+                  ? 13.5
+                  : 15,
+              fontWeight: liquidGlass || lean
                   ? (selected ? FontWeight.w700 : FontWeight.w600)
                   : null,
             ),
@@ -1722,6 +1822,20 @@ class SSHPageState extends ConsumerState<SSHPage>
                               : Colors.white.withValues(alpha: 0.85)),
                     width: 0.75,
                   ),
+                ),
+                child: Center(child: ExcludeSemantics(child: child)),
+              ),
+            )
+          : lean
+          ? Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2.5, vertical: 3),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: selected
+                      ? _LeanTerm.accent
+                      : _LeanTerm.tile(isDark),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: _LeanTerm.hairline(isDark)),
                 ),
                 child: Center(child: ExcludeSemantics(child: child)),
               ),
@@ -1792,7 +1906,9 @@ class SSHPageState extends ConsumerState<SSHPage>
                 width: i == current ? 13 : 5,
                 height: 3,
                 decoration: BoxDecoration(
-                  color: i == current ? scheme.primary : scheme.outlineVariant,
+                  color: i == current
+                      ? (isIOS ? _LeanTerm.accent : scheme.primary)
+                      : scheme.outlineVariant,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),

@@ -79,14 +79,63 @@ final class TerminalMetricsBarView extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final all = serverCardReadings(srv).all;
     final wide = MediaQuery.sizeOf(context).width >= AdaptivePanes.kSplitWidth;
+    // Lean iOS palette, kept in sync with `_LeanTerm` in ssh/page/page.dart.
+    final dark = scheme.brightness == Brightness.dark;
+    final leanFg = dark ? const Color(0xFFE7E9EE) : const Color(0xFF2C3038);
     final valueStyle = TextStyle(
       fontSize: 11,
       fontFamily: 'monospace',
       fontWeight: FontWeight.w500,
-      color: scheme.onSurface,
+      color: isIOS ? leanFg.withValues(alpha: 0.88) : scheme.onSurface,
       fontFeatures: kTabularFigures,
     );
-    final iconColor = scheme.onSurfaceVariant;
+    final iconColor =
+        isIOS ? leanFg.withValues(alpha: 0.55) : scheme.onSurfaceVariant;
+    // Scaled down rather than wrapped or clipped when a phone is too
+    // narrow for all four: a bar that is one line is the point of it.
+    final bar = Align(
+      alignment: wide ? AlignmentDirectional.centerStart : Alignment.center,
+      heightFactor: 1,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (i, (kind, card)) in _slots.indexed) ...[
+              if (i > 0) const SizedBox(width: 16),
+              _Reading(
+                icon: card.icon,
+                iconColor: iconColor,
+                metric: all.firstWhereOrNull((m) => m.kind == kind),
+                style: valueStyle,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+    if (isIOS) {
+      // A soft card in line with the terminal card and capsules above it,
+      // instead of a full-width strip ruled off from them.
+      return Padding(
+        padding: EdgeInsets.fromLTRB(10, 6, 10, 6 + bottomInset),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: dark ? const Color(0xFF23262F) : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: dark
+                  ? Colors.white.withValues(alpha: 0.08)
+                  : Colors.black.withValues(alpha: 0.06),
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            child: bar,
+          ),
+        ),
+      );
+    }
     return DecoratedBox(
       decoration: BoxDecoration(
         color: Theme.of(context).scaffoldBackgroundColor,
@@ -101,31 +150,7 @@ final class TerminalMetricsBarView extends StatelessWidget {
         width: double.infinity,
         child: Padding(
           padding: EdgeInsets.fromLTRB(12, 5, 12, 5 + bottomInset),
-          // Scaled down rather than wrapped or clipped when a phone is too
-          // narrow for all four: a bar that is one line is the point of it.
-          child: Align(
-            alignment: wide
-                ? AlignmentDirectional.centerStart
-                : Alignment.center,
-            heightFactor: 1,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final (i, (kind, card)) in _slots.indexed) ...[
-                    if (i > 0) const SizedBox(width: 16),
-                    _Reading(
-                      icon: card.icon,
-                      iconColor: iconColor,
-                      metric: all.firstWhereOrNull((m) => m.kind == kind),
-                      style: valueStyle,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
+          child: bar,
         ),
       ),
     );
