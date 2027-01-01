@@ -1549,8 +1549,8 @@ final class _GroupedCardList extends StatelessWidget {
       contentPadding: const EdgeInsets.symmetric(horizontal: 14),
       horizontalTitleGap: 11,
       minLeadingWidth: 0,
-      minVerticalPadding: 7,
-      minTileHeight: 46,
+      minVerticalPadding: liquidGlass ? 8 : 7,
+      minTileHeight: liquidGlass ? 54 : 46,
       child: liquidGlass
           ? LiquidGlassCard(
               borderRadius: BorderRadius.circular(
