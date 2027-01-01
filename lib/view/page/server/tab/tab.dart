@@ -51,6 +51,7 @@ import 'package:server_box/view/page/bmc/detail.dart';
 import 'package:server_box/view/page/bmc/drives.dart';
 import 'package:server_box/view/page/bmc/edit.dart';
 import 'package:server_box/view/page/bmc/logs.dart';
+import 'package:server_box/view/page/monitor/tab.dart';
 import 'package:server_box/view/page/server/add_menu.dart';
 import 'package:server_box/view/page/server/card/actions.dart';
 import 'package:server_box/view/page/server/card/card.dart';
