@@ -579,7 +579,21 @@ extension _Bar on _ServerPageState {
   /// for the guide to point at. A second caller drawing these while the bar is
   /// mounted would need its own key: two widgets holding one `GlobalKey` at
   /// the same time is an exception rather than a bad layout.
+  void _openMonitorOverview() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const MonitorTabPage(),
+        settings: const RouteSettings(name: '/monitor/overview'),
+      ),
+    );
+  }
+
   List<BarAction> _listActions() => [
+    BarAction(
+      icon: Icons.monitor_heart_outlined,
+      label: l10n.monitorTab,
+      onTap: _openMonitorOverview,
+    ),
     BarAction(icon: Icons.search, label: libL10n.search, onTap: _search.start),
     BarAction(
       icon: ServerSortOrder.of(_tag.value).icon,
@@ -617,6 +631,15 @@ extension _Bar on _ServerPageState {
       context,
       title: l10n.hostsTab,
       rows: (ctx) => [
+        ListTile(
+          leading: const Icon(Icons.monitor_heart_outlined),
+          title: Text(l10n.monitorTab),
+          subtitle: Text(l10n.monitorOverview),
+          onTap: () {
+            Navigator.of(ctx).pop();
+            _openMonitorOverview();
+          },
+        ),
         ListTile(
           leading: Icon(density.icon),
           title: Text(density.label),
