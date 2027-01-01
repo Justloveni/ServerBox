@@ -8,6 +8,7 @@ import 'package:server_box/core/extension/context/locale.dart';
 import 'package:server_box/core/route/spi_route_query.dart';
 import 'package:server_box/data/model/app/tab.dart';
 import 'package:server_box/data/model/route/node.dart';
+import 'package:server_box/data/model/server/status/conn.dart';
 import 'package:server_box/data/provider/app/session_requests.dart';
 import 'package:server_box/data/provider/server/monitor_overview.dart';
 import 'package:server_box/data/model/server/server.dart';
@@ -242,7 +243,7 @@ class LiquidGlassMonitorSummaryCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final all = ref.watch(serversProvider);
-    final agents = <Spi>[
+    final agents = [
       for (final id in all.serverOrder)
         if (all.servers[id] case final spi? when
             SpiRouteQuery.hasEnabledKind(spi, NodeKind.monitor))
