@@ -1205,6 +1205,10 @@ class SSHPageState extends ConsumerState<SSHPage>
           onToggleZoom: _tmuxPageController.toggleZoom,
         ),
         Expanded(child: terminalContent),
+        // Lean redesign: one-tap everyday commands on iOS. "重启服务"
+        // only types the prefix and leaves the service name (and Enter)
+        // to the user, so a stray tap cannot restart anything.
+        if (isIOS) _buildQuickCommands(context),
         // Under the terminal and above the session dock / virtual keys. When a
         // dock is present it owns the bottom safe area (and only folds away for
         // the software keyboard, where no home-indicator inset belongs).
@@ -1222,6 +1226,52 @@ class SSHPageState extends ConsumerState<SSHPage>
             dimmed: _introStep != null,
           ),
       ],
+    );
+  }
+
+  Widget _buildQuickCommands(BuildContext context) {
+    const commands = <(String, String)>[
+      ('st', 'st\n'),
+      ('看日志', 'journalctl -n 50 --no-pager\n'),
+      ('重启服务', 'sudo systemctl restart '),
+      ('df -h', 'df -h\n'),
+    ];
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 2),
+      child: Row(
+        children: [
+          for (final (label, input) in commands) ...[
+            Expanded(
+              child: Material(
+                color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+                borderRadius: BorderRadius.circular(999),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    _terminal.textInput(input);
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (label != commands.last.$1) const SizedBox(width: 8),
+          ],
+        ],
+      ),
     );
   }
 
