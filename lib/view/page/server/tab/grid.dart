@@ -164,11 +164,19 @@ extension _Grid on _ServerPageState {
         if (hero ? _heightCache.heroDensity : null case final held?) {
           return _buildGridContent(cons, held, spec);
         }
-        final preferLiquidGlassRows =
-            LiquidGlassTheme.isActive(context) &&
-            cons.maxWidth < ServerCardSizes.rowNarrowBreakpoint;
-        final auto = preferLiquidGlassRows
-            ? ServerListDensity.rows
+        // The iOS hosts page opens as two columns of soft cards; the list is
+        // one tap away on the title toggle (or the density sheet, which can
+        // still pin any density per tag). A single host gets the large card
+        // rather than a half-width tile, and large text falls back to rows
+        // the same way `grid` always has.
+        final iosNarrow =
+            isIOS && cons.maxWidth < ServerCardSizes.rowNarrowBreakpoint;
+        final auto = iosNarrow
+            ? spec.filtered.length <= 1
+                  ? ServerListDensity.cards
+                  : spec.textScale > 1.25
+                  ? ServerListDensity.rows
+                  : ServerListDensity.grid
             : _resolveDensityFor(
                 ServerListDensity.auto,
                 spec.filtered,
@@ -247,7 +255,10 @@ extension _Grid on _ServerPageState {
     final showRowsHeader =
         density == ServerListDensity.rows &&
         _rowsHeaderExtent(cons.maxWidth, spec.filtered) > 0;
-    final showGridFocusBar = density == ServerListDensity.grid && hasServers;
+    // The iOS card already shows CPU and memory, so a headline-metric
+    // selector above it would be a control with nothing to control.
+    final showGridFocusBar =
+        density == ServerListDensity.grid && hasServers && !isIOS;
 
     Widget? topChrome;
     if (showRowsHeader) {
@@ -288,6 +299,10 @@ extension _Grid on _ServerPageState {
         final bottomPad =
             LiquidGlassTheme.navBarClearance +
             MediaQuery.paddingOf(context).bottom;
+        // Grid tiles carry no margin of their own, so the wrapper supplies
+        // the full 16 the header and grouped rows already line up on; rows
+        // and large cards bring part of it themselves.
+        final sidePad = density == ServerListDensity.grid ? 16.0 : 8.0;
         return SingleChildScrollView(
           controller: _scrollController,
           padding: EdgeInsets.only(bottom: bottomPad),
@@ -300,7 +315,7 @@ extension _Grid on _ServerPageState {
               const LiquidGlassMonitorSummaryCard(),
               if (groups == null)
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  padding: EdgeInsets.symmetric(horizontal: sidePad),
                   child: _buildMasonry(
                     spec.filtered,
                     scrollable: false,
@@ -313,7 +328,7 @@ extension _Grid on _ServerPageState {
               else
                 for (final (at, group) in groups.indexed) ...[
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: ServerGroupHeading(
                       label: group.label,
                       items: group.items,
@@ -321,7 +336,7 @@ extension _Grid on _ServerPageState {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    padding: EdgeInsets.symmetric(horizontal: sidePad),
                     child: _buildMasonry(
                       group.items,
                       scrollable: false,
@@ -416,13 +431,17 @@ extension _Grid on _ServerPageState {
     padding: scrollable ? _scrollPadding(context) : EdgeInsets.zero,
     moveDuration: context.motion(_kOpenDuration),
     changeDuration: context.motion(Durations.medium2),
+    // 160 rather than 172 on iOS so the narrowest phones still fit the two
+    // columns the page is designed around inside their 16pt side padding,
+    // with a little more air between cards than the denser grid elsewhere.
     columnWidth: switch (density) {
-      ServerListDensity.grid => ServerCardSizes.gridColumn,
+      ServerListDensity.grid =>
+        isIOS ? 160.0 : ServerCardSizes.gridColumn,
       ServerListDensity.rows => double.infinity,
       _ => UIs.columnWidth,
     },
     spacing: switch (density) {
-      ServerListDensity.grid => 7.0,
+      ServerListDensity.grid => isIOS ? 10.0 : 7.0,
       ServerListDensity.rows => 0.0,
       _ => MasonryList.kSpacing,
     },

@@ -57,9 +57,18 @@ class ServerCardTitle extends StatelessWidget {
   bool get _isBmcOff =>
       srv.conn == ServerConn.failed && bmcPower == PowerState.off;
 
-  Color get _dotColor => _isBmcOff
-      ? StatePalette.idle
-      : serverStateDot(srv, readings: readings);
+  Color get _dotColor {
+    if (isIOS) {
+      // Green while answering, grey otherwise; the line under the name says
+      // which grey, without a red or amber dot on top of it.
+      return srv.conn == ServerConn.finished && stale == null
+          ? StatePalette.running
+          : StatePalette.idle;
+    }
+    return _isBmcOff
+        ? StatePalette.idle
+        : serverStateDot(srv, readings: readings);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -107,13 +116,17 @@ class ServerCardTitle extends StatelessWidget {
     final mark =
         distIcon(srv.spi.id, size: 16) ?? const Icon(BoxIcons.bx_server, size: 16);
 
-    final subColor = switch (srv.conn) {
-      ServerConn.failed when _isBmcOff => scheme.outline,
-      ServerConn.failed =>
-        srv.needsInteractiveAuth ? StatePalette.warn : StatePalette.failed,
-      _ when stale != null => StatePalette.warn,
-      _ => scheme.outline,
-    };
+    final subColor = isIOS
+        ? scheme.outline
+        : switch (srv.conn) {
+            ServerConn.failed when _isBmcOff => scheme.outline,
+            ServerConn.failed =>
+              srv.needsInteractiveAuth
+                  ? StatePalette.warn
+                  : StatePalette.failed,
+            _ when stale != null => StatePalette.warn,
+            _ => scheme.outline,
+          };
 
     return Row(
       children: [

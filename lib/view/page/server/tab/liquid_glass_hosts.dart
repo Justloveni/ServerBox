@@ -19,6 +19,7 @@ import 'package:server_box/view/page/private_key/list.dart';
 import 'package:server_box/view/page/snippet/list.dart';
 import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
 import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
+import 'package:server_box/view/widget/status/density.dart';
 
 /// Floating iOS 26 Liquid Glass top controls bar for the narrow phone Hosts
 /// screen: left translucent status pill (`Online X / Y`) + right circular
@@ -160,6 +161,8 @@ class LiquidGlassHostsHeader extends StatelessWidget {
     required this.currentTag,
     required this.onSelectTag,
     required this.onManageTags,
+    this.density,
+    this.onSelectDensity,
   });
 
   final InlineSearchController search;
@@ -167,6 +170,11 @@ class LiquidGlassHostsHeader extends StatelessWidget {
   final String currentTag;
   final ValueChanged<String> onSelectTag;
   final VoidCallback onManageTags;
+
+  /// What the list is currently drawn as, for the card/list toggle beside
+  /// the title. Null hides the toggle (nothing to lay out yet).
+  final ServerListDensity? density;
+  final ValueChanged<ServerListDensity>? onSelectDensity;
 
   @override
   Widget build(BuildContext context) {
@@ -179,15 +187,29 @@ class LiquidGlassHostsHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            l10n.hostsTab,
-            style: TextStyle(
-              fontSize: LiquidGlassTheme.largeTitleSize,
-              height: 1.12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.7,
-              color: p.label,
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.hostsTab,
+                  style: TextStyle(
+                    fontSize: LiquidGlassTheme.largeTitleSize,
+                    height: 1.12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.7,
+                    color: p.label,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (density case final current?)
+                _HostsDensityToggle(
+                  density: current,
+                  onSelect: onSelectDensity,
+                ),
+            ],
           ),
           const SizedBox(height: 10),
           LiquidGlassSearchPill(
@@ -228,6 +250,78 @@ class LiquidGlassHostsHeader extends StatelessWidget {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Cards or list, as two equal segments in one pill beside the title — the
+/// same choice the density sheet offers, where a thumb can find it. The
+/// fuller densities (auto, large cards) stay in that sheet; this only flips
+/// between the two layouts the page is read in.
+class _HostsDensityToggle extends StatelessWidget {
+  const _HostsDensityToggle({required this.density, required this.onSelect});
+
+  final ServerListDensity density;
+  final ValueChanged<ServerListDensity>? onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    // Large cards are still cards; anything that is not rows reads as the
+    // card side of the toggle.
+    final asList = density == ServerListDensity.rows;
+
+    Widget segment({
+      required ServerListDensity value,
+      required bool selected,
+    }) {
+      return Semantics(
+        button: true,
+        selected: selected,
+        label: value.label,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: selected
+              ? null
+              : () {
+                  unawaited(HapticFeedback.selectionClick());
+                  onSelect?.call(value);
+                },
+          child: Container(
+            width: 44,
+            height: 30,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected ? p.cardTop : Colors.transparent,
+              borderRadius: BorderRadius.circular(15),
+              border: selected
+                  ? Border.all(color: p.hairline, width: 0.5)
+                  : null,
+            ),
+            child: Icon(
+              value.icon,
+              size: 18,
+              color: selected ? p.label : p.secondaryLabel,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: p.fieldBg,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: p.hairline, width: 0.5),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          segment(value: ServerListDensity.grid, selected: !asList),
+          segment(value: ServerListDensity.rows, selected: asList),
         ],
       ),
     );

@@ -41,6 +41,56 @@ abstract final class ServerGridFocusPref {
   }
 }
 
+/// Soft per-host colours for the iOS hosts page.
+///
+/// Each host keeps one low-saturation hue picked by hashing its name, so the
+/// two-column cards, the list badge and the meter bars of one machine agree
+/// with each other and stay put between launches. Light mode washes the card
+/// in a pale tint of the hue (dark text stays readable on it); dark mode
+/// drops the lightness instead of the saturation, so white text keeps its
+/// contrast and the colour still reads as colour.
+abstract final class IosHostColors {
+  /// Blue, teal, purple, pink, orange, green — spread far enough apart that
+  /// neighbouring cards rarely land on the same one.
+  static const _hues = [212.0, 174.0, 262.0, 328.0, 24.0, 132.0];
+
+  static double hueOf(String name) {
+    var hash = 0;
+    for (final unit in name.codeUnits) {
+      hash = (hash * 31 + unit) & 0x3fffffff;
+    }
+    return _hues[hash % _hues.length];
+  }
+
+  /// The readable strength of the hue: badges, meter bars, rate arrows.
+  static Color accentOf(String name, {required bool dark}) =>
+      HSLColor.fromAHSL(
+        1,
+        hueOf(name),
+        dark ? 0.42 : 0.48,
+        dark ? 0.68 : 0.44,
+      ).toColor();
+
+  /// The card wash: a gentle diagonal from the hue towards its neighbour.
+  static LinearGradient gradientOf(String name, {required bool dark}) {
+    final hue = hueOf(name);
+    final next = (hue + 20) % 360;
+    return LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: dark
+          ? [
+              HSLColor.fromAHSL(1, hue, 0.36, 0.21).toColor(),
+              HSLColor.fromAHSL(1, next, 0.32, 0.15).toColor(),
+            ]
+          : [
+              HSLColor.fromAHSL(1, hue, 0.55, 0.94).toColor(),
+              HSLColor.fromAHSL(1, next, 0.50, 0.87).toColor(),
+            ],
+    );
+  }
+}
+
 /// Position of a row inside a contiguous rows-density group so adjacent rows
 /// can merge visually into a single rounded [CardX] container.
 enum RowCardPosition {

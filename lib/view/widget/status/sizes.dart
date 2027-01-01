@@ -188,6 +188,15 @@ abstract final class ServerCardSizes {
     return math.max(tileCompact, 18.0 + math.max(action, titleH + valueH));
   }
 
+  /// The iOS two-column host card: name row, status line, CPU and memory
+  /// meters, and the up/down rates, at text scale 1. Every tile reserves the
+  /// same rows whether or not the host answered, so a column of them lines
+  /// up instead of stepping around the offline ones.
+  static const iosTile = 133.0;
+
+  static double iosTileHeightFor(TextScaler scaler) =>
+      iosTile + math.max(0.0, scaler.scale(56.5) - 56.5);
+
   static const gridColumn = 172.0;
   static const rowNarrowBreakpoint = 480.0;
   static const rowNetBreakpoint = 960.0;

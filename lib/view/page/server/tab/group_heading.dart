@@ -50,6 +50,52 @@ class ServerGroupHeading extends ConsumerWidget {
       if (isOver) over++;
     }
 
+    if (isIOS) {
+      // A quiet section label in the page's own text colours, with the count
+      // in a soft pill. No amber alert count: the hosts under it already
+      // show their state, and a warning in every heading is just noise.
+      final scheme = Theme.of(context).colorScheme;
+      return Padding(
+        padding: EdgeInsets.fromLTRB(6, first ? 6 : 18, 6, 8),
+        child: Row(
+          children: [
+            Flexible(
+              child: Text(
+                label ?? l10n.ungrouped,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.15,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.2,
+                  color: scheme.onSurface,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest.withValues(alpha: 0.7),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Text(
+                '${items.length}',
+                style: TextStyle(
+                  fontSize: 11,
+                  height: 1.1,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurfaceVariant,
+                  fontFeatures: kTabularFigures,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Padding(
       padding: EdgeInsets.fromLTRB(4, first ? 3 : 17, 4, 7),
       child: Row(

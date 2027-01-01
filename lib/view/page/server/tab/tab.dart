@@ -1056,13 +1056,25 @@ class _ServerPageState extends ConsumerState<ServerPage>
 
   Widget _buildLiquidGlassHostsHeader() {
     return ListenableBuilder(
-      listenable: Listenable.merge([_tags, _tag]),
+      listenable: Listenable.merge([
+        _tags,
+        _tag,
+        _sortVersion,
+        _heightCache.autoDensity,
+      ]),
       builder: (_, _) => LiquidGlassHostsHeader(
         search: _search,
         tags: _tags.value,
         currentTag: _tag.value,
         onSelectTag: (next) => _tag.value = next,
         onManageTags: () => unawaited(_showTagSheet()),
+        density: _lastFiltered.isEmpty
+            ? null
+            : _resolvedDensity(
+                ServerDensityPref.of(_tag.value),
+                _lastFiltered,
+              ),
+        onSelectDensity: _setDensity,
       ),
     );
   }

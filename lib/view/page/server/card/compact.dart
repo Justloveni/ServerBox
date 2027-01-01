@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:icons_plus/icons_plus.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:server_box/core/extension/context/locale.dart';
-import 'package:server_box/core/route/spi_route_query.dart';
 import 'package:server_box/data/model/app/scripts/cmd_types.dart';
 import 'package:server_box/data/model/app/tab.dart';
 import 'package:server_box/data/model/server/capabilities.dart';
@@ -61,9 +60,16 @@ class ServerCardLine extends StatelessWidget {
   bool get _isBmcOff =>
       srv.conn == ServerConn.failed && bmcPower == PowerState.off;
 
-  Color get _dotColor => _isBmcOff
-      ? StatePalette.idle
-      : serverStateDot(srv, readings: readings);
+  Color get _dotColor {
+    if (isIOS) {
+      return srv.conn == ServerConn.finished && stale == null
+          ? StatePalette.running
+          : StatePalette.idle;
+    }
+    return _isBmcOff
+        ? StatePalette.idle
+        : serverStateDot(srv, readings: readings);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +88,6 @@ class ServerCardLine extends StatelessWidget {
             readings: readings,
             focus: focus,
             word: word,
-            wordColor: wordColor,
           );
         }
         final border = rowPosition.isFirst
@@ -418,37 +423,24 @@ class ServerCardLine extends StatelessWidget {
     );
   }
 
-  String? _safeDisplayAddr() {
-    try {
-      final addr = SpiRouteQuery.displayAddrOf(srv.spi).trim();
-      if (addr.isNotEmpty && addr != srv.spi.name) return addr;
-    } catch (_) {
-      // Fallback below when route lookup isn't available in lightweight tests.
-    }
-    if (srv.listLine case final line? when line.trim().isNotEmpty) {
-      return line.trim();
-    }
-    return null;
-  }
-
   Widget _buildLiquidGlassNarrow(
     BuildContext context, {
     required ServerCardReadings? readings,
     required ServerMetric? focus,
     required String word,
-    required Color wordColor,
   }) {
     Widget buildRow(bool minimal) {
       final p = LiquidGlassTheme.paletteOf(context);
       final cpu = _metricOf(readings, ServerMetricKind.cpu);
       final mem = _metricOf(readings, ServerMetricKind.mem);
       final online = srv.conn == ServerConn.finished && stale == null;
-      final dotColor = online ? p.green : _dotColor;
-      final addr = _safeDisplayAddr();
-      final statusSuffix =
-          word.isEmpty || (addr != null && addr == word) ? null : word;
-      final subtitleParts = <String>[?addr, ?statusSuffix];
-      final subtitle = subtitleParts.join(' · ');
+      // One calm dot: green when the host is answering, grey otherwise. The
+      // word beside it already says which grey it is; a red or amber dot on
+      // top of that is a warning about nothing new.
+      final dotColor = online ? p.green : p.gray;
+      // No address under the name: the hosts page is read by name, and an IP
+      // or hostname there is noise (and not something to show around).
+      final subtitle = word;
       final showQuickSsh =
           selected == null &&
           !srv.conn.busy &&
@@ -458,7 +450,7 @@ class ServerCardLine extends StatelessWidget {
       final showMeters = !minimal && focus != null;
 
       final badgeColor = online
-          ? p.accent
+          ? IosHostColors.accentOf(srv.spi.name, dark: p.isDark)
           : srv.conn == ServerConn.failed
           ? p.gray
           : p.secondaryLabel;
@@ -545,10 +537,7 @@ class ServerCardLine extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 12.5,
                                 height: 1.15,
-                                fontFamily: 'monospace',
-                                color: srv.conn == ServerConn.failed
-                                    ? wordColor
-                                    : p.secondaryLabel,
+                                color: p.secondaryLabel,
                                 fontFeatures: kTabularFigures,
                               ),
                               maxLines: 1,
@@ -585,7 +574,10 @@ class ServerCardLine extends StatelessWidget {
                             palette: p,
                             label: 'CPU',
                             metric: cpu ?? focus,
-                            color: p.blue,
+                            color: IosHostColors.accentOf(
+                              srv.spi.name,
+                              dark: p.isDark,
+                            ),
                             stale: stale != null,
                           ),
                         ),
@@ -596,12 +588,20 @@ class ServerCardLine extends StatelessWidget {
                             palette: p,
                             label: shortMetricName(libL10n.memory),
                             metric: mem,
-                            color: p.green,
+                            color: IosHostColors.accentOf(
+                              srv.spi.name,
+                              dark: p.isDark,
+                            ).withValues(alpha: 0.55),
                             stale: stale != null,
                           ),
                         ),
                       ],
                     ),
+                  ),
+                  const SizedBox(height: 7),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 48),
+                    child: _IosNetRates(srv: srv),
                   ),
                 ] else if (focus == null &&
                     (srv.conn.busy || srv.conn == ServerConn.failed)) ...[
@@ -635,7 +635,8 @@ class ServerCardLine extends StatelessWidget {
     required Color color,
     required bool stale,
   }) {
-    final over = metric?.over ?? false;
+    // No orange at the alert line: the number and the full bar already say
+    // it, and a page of hosts should not light up over one busy machine.
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -661,7 +662,7 @@ class ServerCardLine extends StatelessWidget {
                   fontSize: 11,
                   height: 1,
                   fontWeight: FontWeight.w600,
-                  color: over ? palette.orange : palette.secondaryLabel,
+                  color: palette.secondaryLabel,
                   fontFeatures: kTabularFigures,
                 ),
                 maxLines: 1,
@@ -674,11 +675,10 @@ class ServerCardLine extends StatelessWidget {
         MiniProgressBar(
           value: metric?.percent ?? 0,
           height: 3.5,
-          color: over ? palette.orange : color,
+          color: color,
           backgroundColor: palette.isDark
               ? Colors.white.withValues(alpha: 0.10)
               : Colors.black.withValues(alpha: 0.06),
-          over: over,
           stale: stale,
         ),
       ],
@@ -705,7 +705,7 @@ class ServerCardLine extends StatelessWidget {
           child: MiniProgressBar(
             value: metric.percent ?? 0,
             height: 4.5,
-            over: metric.over,
+            over: metric.over && !isIOS,
             stale: stale,
           ),
         ),
@@ -719,7 +719,7 @@ class ServerCardLine extends StatelessWidget {
               fontSize: 11.5,
               height: 1,
               fontWeight: metric.over ? FontWeight.w600 : FontWeight.w500,
-              color: metric.over ? StatePalette.warn : null,
+              color: metric.over && !isIOS ? StatePalette.warn : null,
               fontFeatures: kTabularFigures,
             ),
             maxLines: 1,
@@ -762,7 +762,9 @@ class ServerCardLine extends StatelessWidget {
                   fontSize: 10.5,
                   height: 1,
                   fontWeight: FontWeight.w600,
-                  color: (metric?.over ?? false) ? StatePalette.warn : null,
+                  color: (metric?.over ?? false) && !isIOS
+                      ? StatePalette.warn
+                      : null,
                   fontFeatures: kTabularFigures,
                 ),
                 maxLines: 1,
@@ -775,7 +777,7 @@ class ServerCardLine extends StatelessWidget {
         MiniProgressBar(
           value: metric?.percent ?? 0,
           height: 2.5,
-          over: metric?.over ?? false,
+          over: (metric?.over ?? false) && !isIOS,
           stale: stale,
         ),
       ],
@@ -830,6 +832,12 @@ class ServerCardLine extends StatelessWidget {
   }
 
   (String, Color) _lineState(DateTime? stale) {
+    final state = _lineStateRaw(stale);
+    // The word carries the state on iOS; it does not need to shout it.
+    return isIOS ? (state.$1, Colors.grey) : state;
+  }
+
+  (String, Color) _lineStateRaw(DateTime? stale) {
     if (srv.needsInteractiveAuth) return ('', StatePalette.warn);
     return switch (srv.conn) {
       ServerConn.disconnected => ('', Colors.grey),
@@ -874,7 +882,11 @@ class ServerCardLine extends StatelessWidget {
     };
     return Text(
       text,
-      style: TextStyle(fontSize: 12, height: 1.1, color: color),
+      style: TextStyle(
+        fontSize: 12,
+        height: 1.1,
+        color: isIOS ? Colors.grey : color,
+      ),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     );
@@ -882,7 +894,9 @@ class ServerCardLine extends StatelessWidget {
 }
 
 /// Readable status tile for `grid` density (headline + sparkline + 3
-/// independent bars).
+/// independent bars). On iOS it is the two-column host card instead: name,
+/// status dot, CPU and memory meters, and the up/down rates — the soft
+/// per-host gradient behind it is painted by `ServerCard`.
 class ServerCardTile extends StatelessWidget {
   const ServerCardTile({
     super.key,
@@ -892,6 +906,7 @@ class ServerCardTile extends StatelessWidget {
     this.gridFocus = ServerGridFocusKind.cpu,
     this.stale = false,
     this.selected,
+    this.highlighted = false,
     this.heroName = false,
     this.bmcPower,
     this.bmcPowering = false,
@@ -908,6 +923,7 @@ class ServerCardTile extends StatelessWidget {
   final ServerGridFocusKind gridFocus;
   final bool stale;
   final bool? selected;
+  final bool highlighted;
 
   bool get _isBmcOff =>
       srv.conn == ServerConn.failed && bmcPower == PowerState.off;
@@ -924,8 +940,186 @@ class ServerCardTile extends StatelessWidget {
         all.first;
   }
 
+  /// The iOS card's contents. Every row is reserved whether or not the host
+  /// answered — meters read as dashes, rates as dashes — so cards in a
+  /// column share one height and an offline host does not step the grid.
+  Widget _buildIos(BuildContext context) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    final accent = IosHostColors.accentOf(srv.spi.name, dark: p.isDark);
+    final cpu = readings?.all.firstWhereOrNull(
+      (m) => m.kind == ServerMetricKind.cpu,
+    );
+    final mem = readings?.all.firstWhereOrNull(
+      (m) => m.kind == ServerMetricKind.mem,
+    );
+    final online = srv.conn == ServerConn.finished && !stale;
+    final status = online
+        ? ServerCardLine.compactUptime(srv.status.more[StatusCmdType.uptime])
+        : stale
+        ? ''
+        : _tileWord;
+    final outlined = highlighted || (selected ?? false);
+
+    Widget meter(String label, ServerMetric? metric, Color color) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  height: 1,
+                  fontWeight: FontWeight.w600,
+                  color: p.tertiaryLabel,
+                ),
+                maxLines: 1,
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  metric?.value ?? '—',
+                  textAlign: TextAlign.end,
+                  style: TextStyle(
+                    fontSize: 11,
+                    height: 1,
+                    fontWeight: FontWeight.w600,
+                    color: p.secondaryLabel,
+                    fontFeatures: kTabularFigures,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 3.5),
+          MiniProgressBar(
+            value: metric?.percent ?? 0,
+            height: 3.5,
+            color: color,
+            backgroundColor: p.isDark
+                ? Colors.white.withValues(alpha: 0.10)
+                : Colors.black.withValues(alpha: 0.06),
+            stale: stale,
+          ),
+        ],
+      );
+    }
+
+    final card = ConstrainedBox(
+      constraints: BoxConstraints(
+        minHeight: ServerCardSizes.iosTileHeightFor(
+          MediaQuery.textScalerOf(context),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: 23,
+              child: Row(
+                children: [
+                  if (selected case final sel?)
+                    ServerCardCheck(selected: sel),
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: online ? p.green : p.gray,
+                      boxShadow: online
+                          ? [
+                              BoxShadow(
+                                color: p.green.withValues(alpha: 0.55),
+                                blurRadius: 6,
+                                spreadRadius: 0.5,
+                              ),
+                            ]
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: ServerNameHero(
+                      id: srv.spi.id,
+                      enabled: heroName,
+                      child: Text(
+                        srv.spi.name,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          height: 1.2,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.2,
+                          color: p.label,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  if (readings == null)
+                    ServerCardConnAction(
+                      srv: srv,
+                      selected: selected,
+                      bmcPower: bmcPower,
+                      bmcPowering: bmcPowering,
+                      onBmcPowerOn: onBmcPowerOn,
+                    ),
+                ],
+              ),
+            ),
+            SizedBox(
+              height: 15,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  status,
+                  style: TextStyle(
+                    fontSize: 11,
+                    height: 1.15,
+                    color: p.secondaryLabel,
+                    fontFeatures: kTabularFigures,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+            const SizedBox(height: 7),
+            meter('CPU', cpu, accent),
+            const SizedBox(height: 7),
+            meter(
+              shortMetricName(libL10n.memory),
+              mem,
+              accent.withValues(alpha: 0.55),
+            ),
+            const SizedBox(height: 8),
+            _IosNetRates(srv: srv),
+          ],
+        ),
+      ),
+    );
+
+    if (!outlined) return card;
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        border: Border.all(color: accent.withValues(alpha: 0.55), width: 1.2),
+        borderRadius: const BorderRadius.all(Radius.circular(18)),
+      ),
+      child: card,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (isIOS) return _buildIos(context);
     final active = _resolvedMetric();
     final cpu = readings?.all.firstWhereOrNull(
       (m) => m.kind == ServerMetricKind.cpu,
@@ -1044,6 +1238,56 @@ class ServerCardTile extends StatelessWidget {
       srv.needsInteractiveAuth ? StatePalette.warn : StatePalette.failed,
     _ => Colors.grey,
   };
+}
+
+/// Upload and download as two equal halves, never one combined figure:
+/// `↑ 1.2 MB/s` on the left, `↓ 340 KB/s` on the right, dashes until the
+/// host is answering with a network device to measure.
+class _IosNetRates extends StatelessWidget {
+  const _IosNetRates({required this.srv});
+
+  final ServerState srv;
+
+  String _rate({required bool up}) {
+    final net = srv.status.netSpeed;
+    if (srv.conn != ServerConn.finished || net.devices.isEmpty) return '—';
+    return ReadingFmt.rate(
+      up ? net.speedOutBytesOf() : net.speedInBytesOf(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    final style = TextStyle(
+      fontSize: 11,
+      height: 1.15,
+      fontWeight: FontWeight.w500,
+      color: p.secondaryLabel,
+      fontFeatures: kTabularFigures,
+    );
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            '↑ ${_rate(up: true)}',
+            style: style,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            '↓ ${_rate(up: false)}',
+            style: style,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _LiquidGlassQuickSshButton extends ConsumerWidget {

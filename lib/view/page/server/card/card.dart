@@ -94,7 +94,7 @@ class ServerCard extends StatelessWidget {
     final restRadius = switch (density) {
       ServerListDensity.rows => rowPosition.rowRadiusFor(context),
       ServerListDensity.grid => BorderRadius.all(
-        Radius.circular(liquidGlass ? 16 : 11),
+        Radius.circular(isIOS ? 18 : liquidGlass ? 16 : 11),
       ),
       _ => liquidGlass
           ? const BorderRadius.all(Radius.circular(LiquidGlassTheme.cardRadius))
@@ -112,7 +112,20 @@ class ServerCard extends StatelessWidget {
       _ => const EdgeInsets.all(4),
     };
 
-    final restColor = highlighted ? scheme.secondaryContainer : null;
+    // The iOS hosts page washes each card in its host's soft colour (see
+    // `IosHostColors`); rows are exempt because they merge into one grouped
+    // container, where a wash per row would stripe it. A highlighted card
+    // keeps the plain highlight surface so the open menu's card is obvious.
+    final iosGradient =
+        isIOS && !highlighted && density != ServerListDensity.rows
+        ? IosHostColors.gradientOf(srv.spi.name, dark: context.isDark)
+        : null;
+
+    final restColor = highlighted
+        ? scheme.secondaryContainer
+        : iosGradient != null
+        ? Colors.transparent
+        : null;
 
     final color = openness > 0
         ? Color.lerp(
@@ -130,8 +143,11 @@ class ServerCard extends StatelessWidget {
         srv.conn == ServerConn.failed &&
         !_isBmcOff &&
         !srv.needsInteractiveAuth;
+    // No red/amber edge on iOS: the status dot and the readings themselves
+    // carry that information without lighting the page up.
     final accentStripe =
-        density == ServerListDensity.cards &&
+        !isIOS &&
+            density == ServerListDensity.cards &&
             openness < 1 &&
             (hasAlert || isFail)
         ? (isFail ? StatePalette.failed : StatePalette.warn)
@@ -176,6 +192,28 @@ class ServerCard extends StatelessWidget {
       );
     }
 
+    if (iosGradient != null) {
+      // Behind the contents and inside the card's own radius; it fades out
+      // as the card grows into the detail page, whose surface is plain.
+      final wash = (1 - openness).clamp(0.0, 1.0);
+      content = DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: iosGradient.begin,
+            end: iosGradient.end,
+            colors: [
+              for (final c in iosGradient.colors)
+                c.withValues(alpha: c.a * wash),
+            ],
+          ),
+          borderRadius: shaped
+              ? BorderRadius.lerp(restRadius, CardX.borderRadius, cross)
+              : restRadius,
+        ),
+        child: content,
+      );
+    }
+
     return FadingCard(
       outline: outline,
       color: color,
@@ -202,6 +240,7 @@ class ServerCard extends StatelessWidget {
   ) {
     if (density == ServerListDensity.grid) {
       final scaler = MediaQuery.textScalerOf(context);
+      if (isIOS) return ServerCardSizes.iosTileHeightFor(scaler);
       if (readings == null || readings.all.isEmpty) {
         return ServerCardSizes.tileCompactHeightFor(scaler);
       }
@@ -231,6 +270,7 @@ class ServerCard extends StatelessWidget {
         gridFocus: gridFocus ?? ServerGridFocusPref.current,
         stale: stale != null,
         selected: selected,
+        highlighted: highlighted,
         heroName: !opensInPlace,
         bmcPower: bmcPower,
         bmcPowering: bmcPowering,
@@ -442,6 +482,12 @@ class ServerCard extends StatelessWidget {
                               metrics: triMetrics,
                               stale: stale,
                               highlighted: highlighted,
+                              accent: isIOS
+                                  ? IosHostColors.accentOf(
+                                      srv.spi.name,
+                                      dark: context.isDark,
+                                    )
+                                  : null,
                               onTapMetric: (kind) => selected == null
                                   ? onPromote(kind)
                                   : onTap(),
@@ -476,26 +522,24 @@ class ServerCard extends StatelessWidget {
   }
 
   Widget _compactAlertTag(ServerMetric over) {
+    final color = isIOS ? Colors.grey : StatePalette.warn;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
           width: 6,
           height: 6,
-          decoration: const BoxDecoration(
-            color: StatePalette.warn,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 5),
         Flexible(
           child: Text(
             '${over.label} ${over.value}',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               height: 1.2,
               fontWeight: FontWeight.w500,
-              color: StatePalette.warn,
+              color: color,
               fontFeatures: kTabularFigures,
             ),
             maxLines: 1,
@@ -623,6 +667,7 @@ class _TriStrip extends StatelessWidget {
     required this.stale,
     required this.highlighted,
     required this.onTapMetric,
+    this.accent,
   });
 
   final List<ServerMetric> metrics;
@@ -630,11 +675,19 @@ class _TriStrip extends StatelessWidget {
   final bool highlighted;
   final ValueChanged<ServerMetricKind> onTapMetric;
 
+  /// The host's soft colour on iOS, where the cells sit on its gradient wash
+  /// and an over-threshold reading does not turn amber.
+  final Color? accent;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final cellBg = highlighted
         ? scheme.onSecondaryContainer.withValues(alpha: 0.09)
+        : accent != null
+        ? (context.isDark ? Colors.white : Colors.black).withValues(
+            alpha: 0.05,
+          )
         : scheme.surfaceContainer;
 
     return Row(
@@ -682,7 +735,9 @@ class _TriStrip extends StatelessWidget {
                               fontSize: 11,
                               height: 1,
                               fontWeight: FontWeight.w600,
-                              color: m.over ? StatePalette.warn : null,
+                              color: m.over && accent == null
+                                  ? StatePalette.warn
+                                  : null,
                               fontFeatures: kTabularFigures,
                             ),
                             maxLines: 1,
@@ -696,7 +751,8 @@ class _TriStrip extends StatelessWidget {
                       MiniProgressBar(
                         value: pct,
                         height: 3,
-                        over: m.over,
+                        color: accent,
+                        over: m.over && accent == null,
                         stale: stale,
                       )
                     else
