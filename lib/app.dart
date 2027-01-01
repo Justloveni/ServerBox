@@ -4,6 +4,7 @@ import 'package:dynamic_color/dynamic_color.dart';
 import 'package:fl_lib/fl_lib.dart';
 import 'package:fl_lib/theme.dart';
 import 'package:fl_pi_llm_ui/fl_pi_llm_ui.dart' show LlmL10nX;
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:server_box/core/app_navigator.dart';
@@ -274,13 +275,16 @@ class _MyAppState extends ConsumerState<MyApp> {
         // package:flutter/material.dart migrate to material_ui (#1591). It
         // hands them the theme and localizations, which they look up by the
         // legacy types.
-        // ignore: deprecated_member_use
-        return MaterialUiCompatibilityBridge(
-          child: MotionScope(
-            child: ThemeSplashGate(
-              child: LiquidGlassAmbientBackdrop(
-                enabled: LiquidGlassTheme.shouldPaintAmbientBackdrop(ctx),
-                child: AppBackground(child: content),
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: LiquidGlassTheme.overlayStyleFor(dark: ctx.isDark),
+          // ignore: deprecated_member_use
+          child: MaterialUiCompatibilityBridge(
+            child: MotionScope(
+              child: ThemeSplashGate(
+                child: LiquidGlassAmbientBackdrop(
+                  enabled: LiquidGlassTheme.shouldPaintAmbientBackdrop(ctx),
+                  child: AppBackground(child: content),
+                ),
               ),
             ),
           ),

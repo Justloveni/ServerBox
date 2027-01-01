@@ -49,24 +49,30 @@ class GroupTitle extends StatelessWidget {
       );
       final row = Row(
         children: [
-          Flexible(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: titleStyle,
+          Expanded(
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: titleStyle,
+                  ),
+                ),
+                if (onTap != null) ...[
+                  const SizedBox(width: _tapGap),
+                  Icon(Icons.north_east, size: _tapIconSize, color: p.blue),
+                ],
+                if (tip case final tip?) ...[
+                  const SizedBox(width: _tipGap),
+                  TipButton(tip, isMarkdown: true),
+                ],
+              ],
             ),
           ),
-          if (onTap != null) ...[
-            const SizedBox(width: _tapGap),
-            Icon(Icons.north_east, size: _tapIconSize, color: p.blue),
-          ],
-          if (tip case final tip?) ...[
-            const SizedBox(width: _tipGap),
-            TipButton(tip, isMarkdown: true),
-          ],
           if (right != null) ...[
-            const Spacer(),
+            const SizedBox(width: 8),
             Text(
               right!,
               maxLines: 1,

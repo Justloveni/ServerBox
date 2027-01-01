@@ -102,7 +102,10 @@ extension _HomePageStrip on _HomePageState {
 
   Widget _buildBar(BuildContext context, double width) {
     return ListenableBuilder(
-      listenable: _selectIndex,
+      listenable: Listenable.merge([
+        _selectIndex,
+        LiquidGlassTheme.terminalDarkOverlay,
+      ]),
       builder: (context, child) {
         if (_isServerFullscreenMode) return UIs.placeholder;
         // As many as the width holds: a bar arranged on a tablet's rail, and
@@ -163,7 +166,10 @@ extension _HomePageStrip on _HomePageState {
             onSettingsLongPress: overflow > 0
                 ? () => unawaited(_showMoreSheet(shown.length))
                 : null,
-            darkOverlay: currentTab == AppTab.ssh && !_settingsOpen,
+            darkOverlay:
+                currentTab == AppTab.ssh &&
+                !_settingsOpen &&
+                LiquidGlassTheme.terminalDarkOverlay.value,
           );
         }
 

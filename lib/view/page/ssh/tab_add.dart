@@ -252,7 +252,7 @@ class _Launchpad extends StatelessWidget {
               ),
             ],
             if (showDevice) ...[
-              _buildDeviceHeading(first: !showRunning),
+              _buildDeviceHeading(context, first: !showRunning),
               if (compact)
                 _buildCompactDeviceCard(context)
               else
@@ -401,12 +401,53 @@ class _Launchpad extends StatelessWidget {
     );
   }
 
-  Widget _buildDeviceHeading({required bool first}) {
+  Widget _buildDeviceHeading(BuildContext context, {required bool first}) {
     final top = first ? 4.0 : 16.0;
     if (!Rootfs.isAvailable) {
       return GroupTitle(
         libL10n.device,
         padding: EdgeInsets.fromLTRB(3, top, 3, 7),
+      );
+    }
+    if (LiquidGlassTheme.isActive(context)) {
+      final p = LiquidGlassTheme.paletteOf(context);
+      return Padding(
+        padding: EdgeInsets.fromLTRB(16, first ? 8 : 20, 16, 8),
+        child: Row(
+          children: [
+            Text(
+              LocalShellBackend.isSupported
+                  ? '${libL10n.device} & Linux'
+                  : 'Linux',
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w500,
+                letterSpacing: -0.1,
+                color: p.secondaryLabel,
+              ),
+            ),
+            if (Feature.linux.beta) ...[
+              const SizedBox(width: 7),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: p.iconTileFill,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: p.iconTileBorder, width: 0.5),
+                ),
+                child: Text(
+                  'Beta',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    height: 1.1,
+                    fontWeight: FontWeight.w600,
+                    color: p.secondaryLabel,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
       );
     }
     return Padding(
@@ -1511,7 +1552,12 @@ final class _GroupedCardList extends StatelessWidget {
       minVerticalPadding: 7,
       minTileHeight: 46,
       child: liquidGlass
-          ? LiquidGlassCard(child: column)
+          ? LiquidGlassCard(
+              borderRadius: BorderRadius.circular(
+                children.length == 1 ? 18 : LiquidGlassTheme.cardRadius,
+              ),
+              child: column,
+            )
           : CardX(margin: EdgeInsets.zero, child: column),
     );
   }

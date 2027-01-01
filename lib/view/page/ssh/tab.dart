@@ -20,6 +20,8 @@ import 'package:server_box/data/provider/app/terminal_shell.dart';
 import 'package:server_box/data/provider/server/all.dart';
 import 'package:server_box/data/provider/tag_registry.dart';
 import 'package:server_box/data/provider/workspace.dart';
+import 'package:server_box/data/res/terminal.dart';
+import 'package:server_box/data/res/terminal_palettes.dart';
 import 'package:server_box/data/store/stores.dart';
 import 'package:server_box/data/terminal/session_manager.dart';
 import 'package:server_box/data/terminal/terminal_session.dart';
@@ -332,6 +334,12 @@ class _SSHTabPageState extends ConsumerState<SSHTabPage>
   /// bar's float button, which is drawn from a listenable.
   late final ValueNotifier<TerminalSession?> _floating;
 
+  /// Palette listenable so the floating bottom dock tracks terminal theme changes.
+  late final Listenable _termPaletteListenable = TerminalPalettes.listenableOf(
+    Stores.setting,
+  );
+  bool _terminalLookIsDark = false;
+
   @override
   bool get wantKeepAlive => true;
 
@@ -348,10 +356,13 @@ class _SSHTabPageState extends ConsumerState<SSHTabPage>
     _floating = ValueNotifier(ref.read(terminalShellProvider)?.session);
     WidgetsBinding.instance.addObserver(this);
     Rootfs.removed.addListener(_onRootfsRemoved);
+    _sessions.addListener(_syncTerminalDarkOverlay);
+    _termPaletteListenable.addListener(_syncTerminalDarkOverlay);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _drainCloseAll();
       _drainRequests();
+      _syncTerminalDarkOverlay();
     });
   }
 
@@ -359,7 +370,21 @@ class _SSHTabPageState extends ConsumerState<SSHTabPage>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _view = View.maybeOf(context);
+    _terminalLookIsDark = TerminalLook.resolve(context).isDark;
     _syncPlatformKeyboardInset();
+    _syncTerminalDarkOverlay();
+  }
+
+  void _syncTerminalDarkOverlay() {
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _terminalLookIsDark = TerminalLook.resolve(context).isDark;
+      final wantDark = _sessions.index > 0 && _terminalLookIsDark;
+      if (LiquidGlassTheme.terminalDarkOverlay.value != wantDark) {
+        LiquidGlassTheme.terminalDarkOverlay.value = wantDark;
+      }
+    });
   }
 
   @override
@@ -379,6 +404,7 @@ class _SSHTabPageState extends ConsumerState<SSHTabPage>
     final held = [for (final tab in _sessions.tabs) ?tab.data.held];
     final sessions = [for (final tab in _sessions.tabs) tab.data];
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      LiquidGlassTheme.terminalDarkOverlay.value = false;
       for (final session in held) {
         session.close();
       }
@@ -388,6 +414,8 @@ class _SSHTabPageState extends ConsumerState<SSHTabPage>
     });
     WidgetsBinding.instance.removeObserver(this);
     Rootfs.removed.removeListener(_onRootfsRemoved);
+    _sessions.removeListener(_syncTerminalDarkOverlay);
+    _termPaletteListenable.removeListener(_syncTerminalDarkOverlay);
     _hideFromAgent();
     _sessions.dispose();
     _search.dispose();

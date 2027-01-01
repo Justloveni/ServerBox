@@ -24,6 +24,7 @@ import 'package:server_box/view/page/server/tab/empty.dart';
 import 'package:server_box/view/page/server/tab/liquid_glass_hosts.dart';
 import 'package:server_box/view/page/setting/entry.dart';
 import 'package:server_box/view/page/setting/menu.dart';
+import 'package:server_box/view/widget/group_title.dart';
 import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
 import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 import 'package:server_box/view/widget/nav_bar.dart';
@@ -496,6 +497,38 @@ void main() {
     expect(appliedDark.cardTheme.color, const Color(0xFF141418));
     expect(appliedLight.scaffoldBackgroundColor, const Color(0xFFF2F2F7));
     expect(appliedLight.cardTheme.color, const Color(0xFFFFFFFF));
+    // Transparent AppBar must explicitly declare status-bar brightness so iOS
+    // Light screens never inherit white status-bar text from 0x00000000.
+    expect(
+      appliedLight.appBarTheme.systemOverlayStyle?.statusBarBrightness,
+      Brightness.light,
+    );
+    expect(
+      appliedLight.appBarTheme.systemOverlayStyle?.statusBarIconBrightness,
+      Brightness.dark,
+    );
+    expect(
+      appliedDark.appBarTheme.systemOverlayStyle?.statusBarBrightness,
+      Brightness.dark,
+    );
+    expect(
+      appliedDark.appBarTheme.systemOverlayStyle?.statusBarIconBrightness,
+      Brightness.light,
+    );
+
+    // Titanium Gray neutral accent deepens in Light mode for crisp legibility.
+    const titanium = Color(0xFF8E95A3);
+    final lightTitanium = LiquidGlassTheme.applyTheme(
+      lightBase,
+      enabled: true,
+      hasCustomBackground: false,
+      seed: titanium,
+    );
+    expect(
+      HSLColor.fromColor(lightTitanium.colorScheme.primary).lightness,
+      lessThanOrEqualTo(0.42),
+    );
+
     final shape = appliedDark.cardTheme.shape! as RoundedRectangleBorder;
     expect(
       shape.borderRadius,
@@ -503,6 +536,25 @@ void main() {
     );
     expect(LiquidGlassTheme.cardRadius, 22.0);
     expect(LiquidGlassTheme.dockHeight, 62.0);
+  });
+
+  testWidgets('GroupTitle aligns right-side count flush to the trailing edge in Liquid Glass mode', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrap(
+        const SizedBox(
+          width: 390,
+          child: GroupTitle('Servers', right: '1'),
+        ),
+        brightness: Brightness.light,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final countRect = tester.getRect(find.text('1'));
+    // Must sit flush-right inside the 16pt trailing padding (not centered ~200).
+    expect(countRect.right, closeTo(390 - 16, 2.0));
   });
 
   testWidgets('LiquidGlassTabIcon renders all 4 preview glyphs at 26pt size', (

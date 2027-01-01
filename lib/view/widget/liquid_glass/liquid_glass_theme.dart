@@ -1,5 +1,6 @@
 import 'package:fl_lib/fl_lib.dart';
 import 'package:fl_lib/theme.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 import 'package:server_box/data/store/setting.dart';
 import 'package:server_box/data/store/stores.dart';
@@ -337,6 +338,25 @@ abstract final class LiquidGlassTheme {
     return stored == presetColor.toARGB32();
   }
 
+  /// Whether the Terminal tab is currently showing a dark live terminal
+  /// session (false on the Terminal launchpad or over a light terminal theme).
+  static final ValueNotifier<bool> terminalDarkOverlay = ValueNotifier<bool>(
+    false,
+  );
+
+  /// Status-bar and system navigation-bar overlay style matching [dark].
+  ///
+  /// Transparent AppBars evaluate to `Brightness.dark` in Flutter by default
+  /// (`0x00000000`), which leaves white status-bar text on Light iOS screens
+  /// unless an explicit [SystemUiOverlayStyle] is supplied.
+  static SystemUiOverlayStyle overlayStyleFor({required bool dark}) =>
+      (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarIconBrightness:
+            dark ? Brightness.light : Brightness.dark,
+      );
+
   /// Whether the built-in iOS 26 canvas backdrop should paint behind
   /// transparent Scaffolds (disabled when a custom theme background or custom
   /// theme palette is active so the user's chosen theme renders cleanly).
@@ -354,11 +374,14 @@ abstract final class LiquidGlassTheme {
       return fallback;
     }
     final hsl = HSLColor.fromColor(seed);
-    if (dark && hsl.lightness < 0.42) {
-      return hsl.withLightness(0.56).toColor();
+    if (dark && hsl.lightness < 0.45) {
+      return hsl.withLightness(0.58).toColor();
     }
-    if (!dark && hsl.lightness > 0.62) {
-      return hsl.withLightness(0.46).toColor();
+    if (!dark && hsl.lightness > 0.52) {
+      // Neutral/desaturated accents (e.g. Titanium Gray) need deeper contrast
+      // on light frosted surfaces while vivid hues stay vibrant at 0.46.
+      final target = hsl.saturation < 0.2 ? 0.38 : 0.46;
+      return hsl.withLightness(target).toColor();
     }
     return seed;
   }
@@ -370,7 +393,9 @@ abstract final class LiquidGlassTheme {
     final theme = Theme.of(context);
     final isDark = forceDark || context.isDark;
     final base = isDark ? LiquidGlassPalette.dark : LiquidGlassPalette.light;
-    final primary = theme.colorScheme.primary;
+    final primary = forceDark && !context.isDark
+        ? _resolveAccent(theme.colorScheme.primary, dark: true)
+        : theme.colorScheme.primary;
     final useCustomSurface =
         !forceDark && hasCustomThemeActive(dark: isDark);
     return base.resolveWith(
@@ -475,6 +500,7 @@ abstract final class LiquidGlassTheme {
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         centerTitle: true,
+        systemOverlayStyle: overlayStyleFor(dark: dark),
       ),
       listTileTheme: base.listTileTheme.copyWith(shape: tileShape),
       bottomSheetTheme: BottomSheetThemeData(
