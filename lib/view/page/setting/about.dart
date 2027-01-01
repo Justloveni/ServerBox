@@ -372,6 +372,8 @@ final class _AppAboutPageState extends State<AppAboutPage>
   }
 
   Widget _buildHeroUpdateCta(BuildContext context, {required bool alignEnd}) {
+    // Lean iOS build: no manual upstream update check either.
+    if (isIOS) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 

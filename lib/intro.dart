@@ -181,7 +181,8 @@ final class _IntroPage extends StatelessWidget {
         ),
         _group(libL10n.general, [
           SettingsRow(libL10n.language, () => const LocaleTile()),
-          SettingsRow(l10n.autoCheckUpdate, () => const AutoCheckUpdateTile()),
+          if (!isIOS)
+            SettingsRow(l10n.autoCheckUpdate, () => const AutoCheckUpdateTile()),
         ]),
         _group(libL10n.appearanceSettings, [
           SettingsRow(libL10n.themeMode, () => const ThemeModeTile()),

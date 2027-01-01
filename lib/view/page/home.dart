@@ -723,7 +723,9 @@ class _HomePageState extends ConsumerState<HomePage>
     // draw over the lock screen either.
     final authed = _authed = _goAuth(showGuide: false);
 
-    if (Stores.setting.autoCheckAppUpdate.fetch()) {
+    // Lean iOS build: never prompt for upstream updates on launch, whatever
+    // the stored auto-check setting says.
+    if (!isIOS && Stores.setting.autoCheckAppUpdate.fetch()) {
       unawaited(
         AppUpdateIface.doUpdate(
           build: BuildData.build,

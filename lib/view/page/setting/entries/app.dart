@@ -33,11 +33,13 @@ extension AppSettingEntries on AppSettingsHost {
         SettingsRow(libL10n.language, () => const LocaleTile()),
         _buildCollapseUI(),
       ]),
-      SettingsGroup(libL10n.update, [
-        _buildCheckUpdate(),
-        _buildAutoCheckUpdate(),
-        _buildBeta(),
-      ]),
+      // Lean iOS build: no upstream update checks, so no update group.
+      if (!isIOS)
+        SettingsGroup(libL10n.update, [
+          _buildCheckUpdate(),
+          _buildAutoCheckUpdate(),
+          _buildBeta(),
+        ]),
       // Everything about the machine the app happens to be on, which is why
       // every row in it is behind a platform test. It is also where the rows
       // that used to be behind a tile called "More" ended up: a group with a
