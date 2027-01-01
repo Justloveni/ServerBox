@@ -5,6 +5,11 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:server_box/core/extension/context/locale.dart';
+import 'package:server_box/core/route/spi_route_query.dart';
+import 'package:server_box/data/model/app/tab.dart';
+import 'package:server_box/data/model/route/node.dart';
+import 'package:server_box/data/provider/app/session_requests.dart';
+import 'package:server_box/data/provider/server/monitor_overview.dart';
 import 'package:server_box/data/model/server/server.dart';
 import 'package:server_box/data/provider/private_key.dart';
 import 'package:server_box/data/provider/server/all.dart';
@@ -229,6 +234,90 @@ class LiquidGlassHostsHeader extends StatelessWidget {
   }
 }
 
+/// Compact entry to the existing Monitor experience, kept on the Hosts page
+/// so the four-item iPhone dock does not need a fifth destination.
+class LiquidGlassMonitorSummaryCard extends ConsumerWidget {
+  const LiquidGlassMonitorSummaryCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final all = ref.watch(serversProvider);
+    final agents = <Spi>[
+      for (final id in all.serverOrder)
+        if (all.servers[id] case final spi? when
+            SpiRouteQuery.hasEnabledKind(spi, NodeKind.monitor))
+          spi,
+    ];
+    if (agents.isEmpty) return const SizedBox.shrink();
+
+    var online = 0;
+    var firing = 0;
+    var unread = 0;
+    for (final spi in agents) {
+      final conn = ref.watch(serverProvider(spi.id).select((s) => s.conn));
+      if (conn == ServerConn.connected ||
+          conn == ServerConn.loading ||
+          conn == ServerConn.finished) {
+        online++;
+      }
+      final overview = ref.watch(monitorOverviewProvider(spi.id));
+      firing += overview.alerts?.alerts.length ?? 0;
+      unread += overview.notices?.unread ?? 0;
+    }
+
+    final p = LiquidGlassTheme.paletteOf(context);
+    final summary = '$online/${agents.length}  ·  '
+        '${l10n.monitorStatFiring} $firing  ·  '
+        '${l10n.monitorStatUnread} $unread';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
+      child: LiquidGlassControl(
+        height: 66,
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+        onTap: () => ref
+            .read(homeTabRequestProvider.notifier)
+            .go(AppTab.monitor),
+        child: Row(
+          children: [
+            LiquidGlassIconBadge(
+              icon: Icons.monitor_heart_outlined,
+              color: p.blue,
+              bottomColor: p.blue,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.monitorOverview,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: LiquidGlassTheme.rowTitleSize,
+                      fontWeight: FontWeight.w600,
+                      color: p.label,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    summary,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: p.secondaryLabel),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: p.tertiaryLabel),
+          ],
+        ),
+      ),
+    );
+  }
+}
 /// Inset-grouped 24pt "Quick Assets" section (`SSH 密钥` & `代码片段`)
 /// displayed below the Hosts list / empty hero card.
 class LiquidGlassQuickAssetsCard extends ConsumerWidget {
