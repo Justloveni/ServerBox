@@ -226,39 +226,41 @@ class ServerListEmpty extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: LiquidGlassCard(
-        padding: const EdgeInsets.fromLTRB(22, 30, 22, 24),
+      child: LiquidGlassSurface(
+        borderRadius: const BorderRadius.all(Radius.circular(26)),
+        blurSigma: 22,
+        padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             LiquidGlassIconBadge(
               icon: BoxIcons.bx_server,
               color: p.accent,
-              size: 58,
-              iconSize: 30,
+              size: 52,
+              iconSize: 27,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Text(
               l10n.serverTabEmpty,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 18.5,
+                fontSize: 18,
                 fontWeight: FontWeight.w600,
-                letterSpacing: -0.3,
+                letterSpacing: -0.35,
                 color: p.label,
               ),
             ),
-            const SizedBox(height: 7),
+            const SizedBox(height: 6),
             Text(
               l10n.addServerTip,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 14,
-                height: 1.45,
+                fontSize: 13.5,
+                height: 1.4,
                 color: p.secondaryLabel,
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
             Builder(
               builder: (ctx) => SizedBox(
                 width: double.infinity,
@@ -270,7 +272,7 @@ class ServerListEmpty extends StatelessWidget {
               ),
             ),
             if (onAddQr != null || onAddFile != null) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
               Wrap(
                 spacing: 10,
                 runSpacing: 8,
