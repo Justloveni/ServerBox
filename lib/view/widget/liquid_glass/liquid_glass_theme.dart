@@ -297,9 +297,11 @@ abstract final class LiquidGlassTheme {
   static const double navBarClearance = dockHeight + dockBottomGap + 24.0;
 
   /// Whether the user setting enables Liquid Glass.
-  static bool get settingEnabled => getIt.isRegistered<SettingStore>()
-      ? Stores.setting.iosLiquidGlass.fetch()
-      : false;
+  // The iPhone redesign is the app's native presentation, not an opt-in
+  // experiment. Keep it enabled on iOS so an older persisted false value
+  // cannot silently leave the redesigned build looking like the legacy app.
+  // Other platforms retain their existing appearance.
+  static bool get settingEnabled => isIOS;
 
   /// Whether the compact host list hides mini CPU/memory bars for minimal rows.
   static bool get minimalHostList => getIt.isRegistered<SettingStore>()
