@@ -298,7 +298,8 @@ final class SettingsList extends StatelessWidget {
       );
     }
 
-    if (getIt.isRegistered<SettingStore>()) {
+    // Lean redesign: advanced modules cannot be enabled on iOS.
+    if (!isIOS && getIt.isRegistered<SettingStore>()) {
       out.add(LiquidGlassSectionHeader(l10n.advancedModules));
       out.add(const _AdvancedModulesQuickCard());
     }

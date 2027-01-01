@@ -62,6 +62,15 @@ enum AppTab {
   /// away in Settings.
   static const iosDefaultOrder = [server, ssh, file];
 
+  /// Lean redesign (feat/lean-redesign): on iOS the app is only these
+  /// three tabs plus Settings pinned at the end of the floating pill.
+  /// Agent / virtualization (incl. Proxmox) / remote desktop / workspace /
+  /// monitor / snippet pages are not reachable on iOS at all; their code
+  /// and stored data stay untouched, and other platforms keep the full
+  /// tab set. The stored `homeTabs` arrangement is not rewritten, so
+  /// switching back to a full build restores it as it was.
+  static const leanTabs = [server, ssh, file];
+
   /// Lower-frequency or power-user modules that can be toggled onto the bottom
   /// bar from Settings.
   static const advancedModules = [

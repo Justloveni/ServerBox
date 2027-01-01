@@ -72,13 +72,15 @@ List<SettingsNode> buildSettingsNodes() {
         // A tab of its own rather than a row leading out of the general
         // page: pushed from there it drew a second title bar under the one
         // this page already has, naming the same thing twice.
-        SettingsNode.leaf(
-          id: 'app.homeTabs',
-          title: l10n.homeTabs,
-          icon: Icons.tab_outlined,
-          keywords: 'tabs navigation bar rail bottom',
-          page: () => const HomeTabsConfigPage(embedded: true),
-        ),
+        // Lean redesign: iOS tabs are fixed, nothing to arrange.
+        if (!isIOS)
+          SettingsNode.leaf(
+            id: 'app.homeTabs',
+            title: l10n.homeTabs,
+            icon: Icons.tab_outlined,
+            keywords: 'tabs navigation bar rail bottom',
+            page: () => const HomeTabsConfigPage(embedded: true),
+          ),
         SettingsNode.leaf(
           id: 'app.keybindings',
           title: l10n.keybindings,
@@ -106,34 +108,37 @@ List<SettingsNode> buildSettingsNodes() {
           ),
       ],
     ),
-    SettingsNode.leaf(
-      id: 'plugins',
-      title: l10n.plugins,
-      icon: Icons.extension_outlined,
-      badge: () => const PluginUpdateBadge(),
-      keywords: 'plugin wasm extension fsba reload catalog',
-      page: () => const PluginsPage(embedded: true),
-    ),
-    SettingsNode.branch(
-      id: 'ai',
-      title: libL10n.ai,
-      icon: Icons.auto_awesome_outlined,
-      children: [
-        SettingsNode.leaf(
-          id: 'ai.general',
-          title: libL10n.general,
-          icon: Icons.auto_awesome_outlined,
-          page: () => const AppSettingsPage(section: SettingsSection.ai),
-        ),
-        SettingsNode.leaf(
-          id: 'ai.mcp',
-          title: l10n.appMcpServer,
-          icon: Icons.dns_outlined,
-          keywords: 'MCP server token HTTP endpoint',
-          page: () => const AppSettingsPage(section: SettingsSection.mcp),
-        ),
-      ],
-    ),
+    // Lean redesign: no plugin store / AI / container entries on iOS.
+    if (!isIOS)
+      SettingsNode.leaf(
+        id: 'plugins',
+        title: l10n.plugins,
+        icon: Icons.extension_outlined,
+        badge: () => const PluginUpdateBadge(),
+        keywords: 'plugin wasm extension fsba reload catalog',
+        page: () => const PluginsPage(embedded: true),
+      ),
+    if (!isIOS)
+      SettingsNode.branch(
+        id: 'ai',
+        title: libL10n.ai,
+        icon: Icons.auto_awesome_outlined,
+        children: [
+          SettingsNode.leaf(
+            id: 'ai.general',
+            title: libL10n.general,
+            icon: Icons.auto_awesome_outlined,
+            page: () => const AppSettingsPage(section: SettingsSection.ai),
+          ),
+          SettingsNode.leaf(
+            id: 'ai.mcp',
+            title: l10n.appMcpServer,
+            icon: Icons.dns_outlined,
+            keywords: 'MCP server token HTTP endpoint',
+            page: () => const AppSettingsPage(section: SettingsSection.mcp),
+          ),
+        ],
+      ),
     SettingsNode.branch(
       id: 'server',
       title: libL10n.server,
@@ -214,12 +219,13 @@ List<SettingsNode> buildSettingsNodes() {
         ),
       ],
     ),
-    SettingsNode.leaf(
-      id: 'container',
-      title: libL10n.container,
-      icon: Icons.inbox_outlined,
-      page: () => const AppSettingsPage(section: SettingsSection.container),
-    ),
+    if (!isIOS)
+      SettingsNode.leaf(
+        id: 'container',
+        title: libL10n.container,
+        icon: Icons.inbox_outlined,
+        page: () => const AppSettingsPage(section: SettingsSection.container),
+      ),
     SettingsNode.branch(
       id: 'credentials',
       title: l10n.settingsCredentials,
@@ -240,13 +246,14 @@ List<SettingsNode> buildSettingsNodes() {
           keywords: 'ssh key ed25519 rsa pem passphrase',
           page: () => const PrivateKeysListPage(),
         ),
-        SettingsNode.leaf(
-          id: 'credentials.bmcCredential',
-          title: l10n.bmcAccounts,
-          icon: Icons.developer_board,
-          keywords: 'bmc ipmi redfish account',
-          page: () => const BmcCredentialsListPage(),
-        ),
+        if (!isIOS)
+          SettingsNode.leaf(
+            id: 'credentials.bmcCredential',
+            title: l10n.bmcAccounts,
+            icon: Icons.developer_board,
+            keywords: 'bmc ipmi redfish account',
+            page: () => const BmcCredentialsListPage(),
+          ),
         SettingsNode.leaf(
           id: 'credentials.knownHosts',
           title: l10n.sshKnownHostKeys,
@@ -268,13 +275,14 @@ List<SettingsNode> buildSettingsNodes() {
           keywords: 'ssh monitor proxy socks5 http tailcat command node hop jump',
           page: () => const SharedNodesPage(),
         ),
-        SettingsNode.leaf(
-          id: 'network.tailscale',
-          title: l10n.tailscaleAccounts,
-          icon: Icons.hub_outlined,
-          keywords: 'tailscale headscale tsnet vpn tailnet mesh',
-          page: () => const TailscaleAccountsListPage(),
-        ),
+        if (!isIOS)
+          SettingsNode.leaf(
+            id: 'network.tailscale',
+            title: l10n.tailscaleAccounts,
+            icon: Icons.hub_outlined,
+            keywords: 'tailscale headscale tsnet vpn tailnet mesh',
+            page: () => const TailscaleAccountsListPage(),
+          ),
       ],
     ),
     SettingsNode.branch(

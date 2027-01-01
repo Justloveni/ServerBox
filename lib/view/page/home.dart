@@ -96,6 +96,17 @@ final class _HomeUiNotifier extends Notifier<_HomeUiState> {
 
   @override
   _HomeUiState build() {
+    // Lean redesign: iOS is hosts / terminal / files only, with Settings
+    // pinned after them. No overflow list, so there is no "more" sheet and
+    // the advanced modules (agent, virtualization/Proxmox, remote desktop,
+    // workspace, monitor, snippets) cannot be reached. The stored tab
+    // arrangement is left as-is for other platforms / full builds.
+    if (isIOS) {
+      return const _HomeUiState(
+        barTabs: AppTab.leanTabs,
+        tabs: AppTab.leanTabs,
+      );
+    }
     final barTabs = Stores.setting.homeTabs.fetch();
     return _HomeUiState(
       barTabs: barTabs,
@@ -104,6 +115,7 @@ final class _HomeUiNotifier extends Notifier<_HomeUiState> {
   }
 
   void setTabs(List<AppTab> barTabs, List<AppTab> tabs) {
+    if (isIOS) return;
     state = state.copyWith(barTabs: barTabs, tabs: tabs);
   }
 
