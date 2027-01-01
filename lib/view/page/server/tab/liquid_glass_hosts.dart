@@ -8,7 +8,6 @@ import 'package:server_box/core/extension/context/locale.dart';
 import 'package:server_box/core/route/spi_route_query.dart';
 import 'package:server_box/data/model/app/tab.dart';
 import 'package:server_box/data/model/route/node.dart';
-import 'package:server_box/data/model/server/status/conn.dart';
 import 'package:server_box/data/provider/app/session_requests.dart';
 import 'package:server_box/data/provider/server/monitor_overview.dart';
 import 'package:server_box/data/model/server/server.dart';
@@ -256,9 +255,7 @@ class LiquidGlassMonitorSummaryCard extends ConsumerWidget {
     var unread = 0;
     for (final spi in agents) {
       final conn = ref.watch(serverProvider(spi.id).select((s) => s.conn));
-      if (conn == ServerConn.connected ||
-          conn == ServerConn.loading ||
-          conn == ServerConn.finished) {
+      if (conn == ServerConn.finished) {
         online++;
       }
       final overview = ref.watch(monitorOverviewProvider(spi.id));
