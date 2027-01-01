@@ -297,6 +297,7 @@ extension _Grid on _ServerPageState {
             mainAxisSize: MainAxisSize.min,
             children: [
               _buildLiquidGlassHostsHeader(),
+              const LiquidGlassMonitorSummaryCard(),
               if (groups == null)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
