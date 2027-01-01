@@ -382,6 +382,7 @@ extension SshSettingEntries on AppSettingsHost {
           return responsiveSettingTile(
             leading: const Icon(MingCute.moon_stars_fill),
             title: Text(libL10n.theme),
+            seed: libL10n.theme,
             control: seg,
           );
         },

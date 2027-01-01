@@ -12,6 +12,7 @@ import 'package:server_box/data/res/setting_range.dart';
 import 'package:server_box/data/res/url.dart';
 import 'package:server_box/data/store/stores.dart';
 import 'package:server_box/generated/l10n/l10n.dart';
+import 'package:server_box/view/page/setting/group.dart';
 
 /// Rows shared by Settings and the intro. Each picks from a list (a sheet on a
 /// phone) and shows the value it holds.
@@ -24,7 +25,7 @@ final class LocaleTile extends StatelessWidget {
     final label = libL10n.language;
     final prop = Stores.setting.locale;
     return ListTile(
-      leading: const Icon(IonIcons.language),
+      leading: SettingsRowIconBadge(IonIcons.language, seed: label),
       title: Text(label),
       onTap: () async {
         final selected = await context.showPickSingleSheet(
@@ -181,7 +182,7 @@ final class _AppIconTileState extends State<AppIconTile> {
       mainAxisSize: MainAxisSize.min,
       children: [
         ListTile(
-          leading: const Icon(Icons.apps_rounded),
+          leading: SettingsRowIconBadge(Icons.apps_rounded, seed: l10n.appIcon),
           title: Text(l10n.appIcon),
           trailing: (_loading || _applying)
               ? const SizedLoading(
@@ -354,9 +355,10 @@ final class CheckUpdateTile extends StatelessWidget {
           builder: (context, cons) {
             final compact = cons.maxWidth / textScale < 280;
             return ListTile(
-              leading: Icon(
+              leading: SettingsRowIconBadge(
                 Icons.update,
                 color: hasUpdate ? scheme.primary : null,
+                seed: libL10n.checkUpdate,
               ),
               title: Text(libL10n.checkUpdate),
               subtitle: compact
@@ -391,7 +393,10 @@ final class AutoCheckUpdateTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: const Icon(Icons.schedule_outlined),
+      leading: SettingsRowIconBadge(
+        Icons.schedule_outlined,
+        seed: l10n.autoCheckUpdate,
+      ),
       title: Text(l10n.autoCheckUpdate),
       trailing: StoreSwitch(prop: Stores.setting.autoCheckAppUpdate),
     );
@@ -436,7 +441,7 @@ final class MotionPrefTile extends StatelessWidget {
     final label = l10n.reduceMotion;
     final prop = Stores.setting.motionPref;
     return ListTile(
-      leading: const Icon(Icons.animation),
+      leading: SettingsRowIconBadge(Icons.animation, seed: label),
       title: Text(label),
       onTap: () async {
         final selected = await context.showPickSingleSheet(
@@ -743,17 +748,27 @@ final class _SliderTileChrome extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
+      padding: isIOS
+          ? const EdgeInsets.fromLTRB(16, 10, 16, 10)
+          : const EdgeInsets.fromLTRB(13, 9, 13, 9),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Icon(icon, size: 22),
-              const SizedBox(width: 11),
+              if (isIOS)
+                SettingsRowIconBadge(icon, seed: label)
+              else
+                Icon(icon, size: 22),
+              SizedBox(width: isIOS ? 14 : 11),
               Expanded(
                 child: tip == null
-                    ? Text(label, style: UIs.text15)
+                    ? Text(
+                        label,
+                        style: isIOS
+                            ? UIs.text15.copyWith(fontSize: 16)
+                            : UIs.text15,
+                      )
                     : TipText(label, tip!),
               ),
               Semantics(
@@ -770,7 +785,11 @@ final class _SliderTileChrome extends StatelessWidget {
                     child: Text(
                       valueText,
                       style: UIs.text15.copyWith(
-                        color: scheme.primary,
+                        // A value, not a button: grey like the grouped
+                        // list's other right-hand values on iOS.
+                        color: isIOS
+                            ? scheme.onSurfaceVariant
+                            : scheme.primary,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
@@ -780,7 +799,8 @@ final class _SliderTileChrome extends StatelessWidget {
             ],
           ),
           Padding(
-            padding: const EdgeInsets.only(left: 26),
+            // Aligned under the title, past the icon square on iOS.
+            padding: EdgeInsets.only(left: isIOS ? 50 : 26),
             child: SliderTheme(
               data: SliderTheme.of(context).copyWith(
                 trackHeight: 3,
@@ -799,7 +819,7 @@ final class _SliderTileChrome extends StatelessWidget {
           ),
           if (presets.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(left: 33, top: 2),
+              padding: EdgeInsets.only(left: isIOS ? 50 : 33, top: 2),
               child: Wrap(
                 spacing: 6,
                 runSpacing: 4,

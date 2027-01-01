@@ -433,7 +433,12 @@ final class _AppSettingsPageState extends AppSettingsHost<AppSettingsPage> {
               SettingsRow(
                 hit.leaf.title,
                 () => ListTile(
-                  leading: ThemedIcon(hit.leaf.icon),
+                  leading: isIOS
+                      ? SettingsRowIconBadge(
+                          hit.leaf.icon,
+                          seed: hit.leaf.id,
+                        )
+                      : ThemedIcon(hit.leaf.icon),
                   title: hit.leaf.titleWidget(),
                   subtitle: hit.parent == null
                       ? null

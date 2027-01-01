@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:server_box/data/store/setting.dart';
 import 'package:server_box/data/store/stores.dart';
+import 'package:server_box/view/page/setting/group.dart';
 
 final class _HostRefreshNotifier extends Notifier<int> {
   _HostRefreshNotifier(this._key);
@@ -85,11 +86,15 @@ Widget responsiveSettingTile({
   required Widget title,
   required Widget control,
   double minTrailingWidth = 360,
+  String? seed,
 }) => LayoutBuilder(
   builder: (_, cons) {
+    // Inside a builder, so the group's iOS restyle cannot see this tile:
+    // the icon square and row metrics are applied here instead.
+    final effectiveLeading = settingsLeadingBadge(leading, seed: seed);
     if (cons.maxWidth < minTrailingWidth) {
       return ListTile(
-        leading: leading,
+        leading: effectiveLeading,
         title: title,
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 7),
@@ -102,7 +107,11 @@ Widget responsiveSettingTile({
         ),
       );
     }
-    return ListTile(leading: leading, title: title, trailing: control);
+    return ListTile(
+      leading: effectiveLeading,
+      title: title,
+      trailing: control,
+    );
   },
 );
 

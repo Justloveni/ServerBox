@@ -103,6 +103,7 @@ extension ServerSettingEntries on AppSettingsHost {
         return responsiveSettingTile(
           leading: const Icon(Icons.alt_route),
           title: Text(label),
+          seed: label,
           minTrailingWidth: 400,
           control: SegmentedTabs<DialMode>(
             selected: mode,
@@ -261,7 +262,7 @@ extension ServerSettingEntries on AppSettingsHost {
         builder: (enabled) => SettingsDisabledScope(
           enabled: enabled,
           child: ListTile(
-            leading: const Icon(Icons.label_outline),
+            leading: SettingsRowIconBadge(Icons.label_outline, seed: label),
             title: TipText(label, l10n.markUrlTip),
             subtitle: ValBuilder(
               listenable: setting.serverMarkUrl.listenable(),
@@ -323,7 +324,7 @@ extension ServerSettingEntries on AppSettingsHost {
           child: ValBuilder(
             listenable: setting.distNameMap.listenable(),
             builder: (map) => ListTile(
-              leading: const Icon(Icons.swap_horiz),
+              leading: SettingsRowIconBadge(Icons.swap_horiz, seed: label),
               title: TipText(label, l10n.distNameMapTip),
               subtitle: Text(
                 // The count, not the pairs: a subtitle listing them would be a

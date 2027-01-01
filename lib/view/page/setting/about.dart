@@ -13,6 +13,7 @@ import 'package:server_box/data/store/history.dart';
 import 'package:server_box/data/store/stores.dart';
 import 'package:server_box/view/page/setting/group.dart';
 import 'package:server_box/view/page/setting/tiles.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
 
 const _sponsorUrl = 'https://lollipopkit.com/donate';
 const _kAckSampleCount = 12;
@@ -143,6 +144,10 @@ final class _AppAboutPageState extends State<AppAboutPage>
       : false;
   bool _updateInteracted = false;
 
+  /// What the app is called on this platform: 云盒 on iOS, where that is
+  /// the name on the home screen. The brand everywhere else is untouched.
+  String get _displayName => isIOS ? '云盒' : BuildData.name;
+
   void _triggerUpdateCheck() {
     if (!_updateInteracted) {
       setState(() => _updateInteracted = true);
@@ -174,7 +179,7 @@ final class _AppAboutPageState extends State<AppAboutPage>
   }
 
   void _copyVersion() {
-    const text = '${BuildData.name} v${BuildData.build}';
+    final text = '$_displayName v${BuildData.build}';
     Pfs.copy(text);
     Toast.success('${libL10n.copy}: $text', tag: 'about_copy_ver');
   }
@@ -182,7 +187,7 @@ final class _AppAboutPageState extends State<AppAboutPage>
   void _openLicenses() {
     showLicensePage(
       context: context,
-      applicationName: BuildData.name,
+      applicationName: _displayName,
       applicationVersion: 'v${BuildData.build}',
       applicationIcon: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -265,13 +270,17 @@ final class _AppAboutPageState extends State<AppAboutPage>
     );
   }
 
+  /// The grouped card the rest of the iOS settings use; [CardX] elsewhere.
+  Widget _card({required Widget child}) =>
+      isIOS ? LiquidGlassCard(child: child) : CardX(child: child);
+
   Widget _buildHeroCard(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textScale = (MediaQuery.textScalerOf(context).scale(14.0) / 14.0)
         .clamp(1.0, 2.5);
 
-    return CardX(
+    return _card(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -289,8 +298,8 @@ final class _AppAboutPageState extends State<AppAboutPage>
                 spacing: 8,
                 runSpacing: 6,
                 children: [
-                  const Text(
-                    BuildData.name,
+                  Text(
+                    _displayName,
                     style: TextStyle(
                       fontSize: 19,
                       fontWeight: FontWeight.w700,
@@ -598,7 +607,7 @@ final class _AppAboutPageState extends State<AppAboutPage>
       return button(link.url == Urls.myX && !_xClicked);
     }
 
-    return CardX(
+    return _card(
       child: _buildSegmentedStrip(
         context,
         [for (final link in _communityLinks) buildButton(link)],
@@ -659,7 +668,7 @@ final class _AppAboutPageState extends State<AppAboutPage>
   Widget _buildVersionPill(ColorScheme scheme) {
     return Semantics(
       button: true,
-      label: '${libL10n.copy} ${BuildData.name} v${BuildData.build}',
+      label: '${libL10n.copy} $_displayName v${BuildData.build}',
       child: Tooltip(
         message: libL10n.copy,
         excludeFromSemantics: true,
@@ -834,7 +843,7 @@ final class _AppAboutPageState extends State<AppAboutPage>
         SettingsRow(
           'db-ip',
           () => Padding(
-            padding: const EdgeInsets.all(13),
+            padding: EdgeInsets.all(isIOS ? 16 : 13),
             child: SimpleMarkdown(
               styleSheet: mdStyle,
               data:
@@ -847,7 +856,7 @@ final class _AppAboutPageState extends State<AppAboutPage>
         SettingsRow(
           'natural-earth',
           () => Padding(
-            padding: const EdgeInsets.all(13),
+            padding: EdgeInsets.all(isIOS ? 16 : 13),
             child: SimpleMarkdown(
               styleSheet: mdStyle,
               data:
@@ -913,7 +922,7 @@ final class _AcknowledgementChipSection extends StatelessWidget {
     final hasMore = ids.length > sampledIds.length;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(13, 11, 13, 11),
+      padding: EdgeInsets.fromLTRB(isIOS ? 16 : 13, 11, isIOS ? 16 : 13, 11),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

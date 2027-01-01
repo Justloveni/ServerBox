@@ -90,7 +90,10 @@ class _PushTokenTileState extends State<_PushTokenTile> {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: const Icon(Icons.notifications_outlined),
+      leading: SettingsRowIconBadge(
+        Icons.notifications_outlined,
+        seed: l10n.pushToken,
+      ),
       title: Text(l10n.pushToken),
       trailing: Btn.icon(
         text: libL10n.copy,
@@ -147,7 +150,10 @@ class _LiveActivityTileState extends State<_LiveActivityTile> {
           statusSubtitle = null;
         }
         return ListTile(
-          leading: const Icon(Icons.dynamic_feed_outlined),
+          leading: SettingsRowIconBadge(
+            Icons.dynamic_feed_outlined,
+            seed: l10n.liveActivity,
+          ),
           title: TipText(l10n.liveActivity, l10n.liveActivityTip),
           subtitle: statusSubtitle == null
               ? null
@@ -165,7 +171,10 @@ class _AutoUpdateHomeWidgetTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: const Icon(Icons.widgets_outlined),
+      leading: SettingsRowIconBadge(
+        Icons.widgets_outlined,
+        seed: l10n.autoUpdateHomeWidget,
+      ),
       title: TipText(l10n.autoUpdateHomeWidget, l10n.whenOpenApp),
       trailing: StoreSwitch(prop: Stores.setting.autoUpdateHomeWidget),
     );
@@ -247,7 +256,10 @@ class _WatchAppTile extends ConsumerWidget {
     final pairedAsync = ref.watch(_watchPairedProvider);
     final count = WatchSync.syncedServerIds().length;
     return ListTile(
-      leading: const Icon(Icons.watch_outlined),
+      leading: SettingsRowIconBadge(
+        Icons.watch_outlined,
+        seed: l10n.appleWatchApp,
+      ),
       title: Text(l10n.appleWatchApp),
       subtitle: pairedAsync.when(
         loading: () => Text(l10n.watchServers, style: UIs.textGrey),

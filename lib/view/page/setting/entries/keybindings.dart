@@ -6,6 +6,8 @@ import 'package:server_box/core/extension/context/inset.dart';
 import 'package:server_box/core/extension/context/locale.dart';
 import 'package:server_box/data/model/app/keybinding.dart';
 import 'package:server_box/data/provider/app/keybindings.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 
 /// Every key the app takes, and the way to change them.
 ///
@@ -142,12 +144,35 @@ class _KeybindingsPageState extends ConsumerState<KeybindingsPage> {
         Expanded(
           child: ListView(
             padding: context.padBottom(
-              const EdgeInsets.symmetric(horizontal: 7),
+              EdgeInsets.symmetric(horizontal: isIOS ? 16 : 7),
             ),
             children: [
               if (rows.isEmpty)
-                EmptyPane(icon: Icons.search_off, label: _search.text),
-              for (final c in rows) _KbRow(command: c, kb: kb, onTap: _edit),
+                EmptyPane(icon: Icons.search_off, label: _search.text)
+              else if (isIOS)
+                // One inset-grouped card, like every other iOS settings
+                // list; the rows carry no icon, so the hairlines run to
+                // the titles.
+                ListTileTheme.merge(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                  minTileHeight: 54,
+                  minVerticalPadding: 9,
+                  titleTextStyle: TextStyle(
+                    fontSize: LiquidGlassTheme.rowTitleSize,
+                    fontWeight: FontWeight.w400,
+                    letterSpacing: -0.2,
+                    color: LiquidGlassTheme.paletteOf(context).label,
+                  ),
+                  child: LiquidGlassGroupedCard(
+                    dividerIndent: 16,
+                    children: [
+                      for (final c in rows)
+                        _KbRow(command: c, kb: kb, onTap: _edit),
+                    ],
+                  ),
+                )
+              else
+                for (final c in rows) _KbRow(command: c, kb: kb, onTap: _edit),
               Padding(
                 padding: const EdgeInsets.fromLTRB(13, 17, 13, 20),
                 child: Text(l10n.kbNote, style: UIs.text12Grey),

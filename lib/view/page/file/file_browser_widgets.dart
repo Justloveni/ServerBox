@@ -18,6 +18,7 @@ extension _Widgets on _FileBrowserPageState {
   /// key is no history on a touchscreen.
   Widget _buildBottom() {
     if (_selecting) return _buildSelectionBar();
+    if (isIOS && !_isPicking) return _buildIosBottom();
 
     final scheme = Theme.of(context).colorScheme;
     final canBack = _path.canGoBack;
@@ -105,6 +106,124 @@ extension _Widgets on _FileBrowserPageState {
     );
   }
 
+  /// The iOS path bar: back and home on the left, sort and add (whose menu
+  /// is where upload lives) on the right, the path between them. Two
+  /// same-size buttons a side, so the path stays centred and no single
+  /// control stands out from the rest.
+  Widget _buildIosBottom() {
+    final canBack = _path.canGoBack;
+    final home = widget.args.homePath;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+        child: LiquidGlassSurface(
+          height: 50,
+          borderRadius: BorderRadius.circular(25),
+          blurSigma: 22,
+          padding: const EdgeInsets.symmetric(horizontal: 7),
+          child: Row(
+            children: [
+              _iosBarButton(
+                icon: Icons.arrow_back_rounded,
+                label: l10n.back,
+                onTap: canBack
+                    ? () {
+                        if (_path.goBack()) refresh();
+                      }
+                    : null,
+              ),
+              const SizedBox(width: 6),
+              if (home != null)
+                _iosBarButton(
+                  icon: Icons.home_outlined,
+                  label: l10n.homeDir,
+                  onTap: () => goTo(home),
+                )
+              else
+                // Keeps the path centred where a backend has no home.
+                const SizedBox(width: 36),
+              const SizedBox(width: 8),
+              Expanded(child: _buildPathBar()),
+              const SizedBox(width: 8),
+              ContextMenuButton(
+                tooltip: libL10n.sort,
+                actions: () => _sortMenuActions,
+                child: _iosBarButtonFace(Icons.sort_rounded),
+              ),
+              const SizedBox(width: 6),
+              ContextMenuButton(
+                tooltip: libL10n.add,
+                actions: () => _createActions,
+                child: _iosBarButtonFace(Icons.add_rounded),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// One 36pt round bar button, the size every control in the iOS bars
+  /// shares.
+  Widget _iosBarButton({
+    required IconData icon,
+    required String label,
+    VoidCallback? onTap,
+    Color? iconColor,
+  }) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        enabled: onTap != null,
+        child: Tooltip(
+          message: label,
+          child: Material(
+            color: p.isDark
+                ? Colors.white.withValues(alpha: 0.08)
+                : Colors.black.withValues(alpha: 0.05),
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              customBorder: const CircleBorder(),
+              child: SizedBox(
+                width: 36,
+                height: 36,
+                child: Icon(
+                  icon,
+                  size: 18,
+                  color:
+                      iconColor ??
+                      (onTap != null ? p.label : p.tertiaryLabel),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The face of [_iosBarButton] without its tap handling, for a
+  /// [ContextMenuButton] that brings its own.
+  Widget _iosBarButtonFace(IconData icon, {Color? iconColor}) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    return Container(
+      width: 36,
+      height: 36,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: p.isDark
+            ? Colors.white.withValues(alpha: 0.08)
+            : Colors.black.withValues(alpha: 0.05),
+      ),
+      child: Icon(icon, size: 18, color: iconColor ?? p.label),
+    );
+  }
+
   /// Editable path pill styled by [ComponentStyles.search] to match
   /// [SearchPill] and the rest of the app's bar fields.
   Widget _buildPathBar() {
@@ -118,7 +237,12 @@ extension _Widgets on _FileBrowserPageState {
           color: scheme.primary.withValues(alpha: 0.55),
           width: 1.2,
         );
-        final shape = focused
+        // On iOS the pill is the same 36pt height as the round buttons
+        // flanking it, whatever the search style says elsewhere.
+        final p = isIOS ? LiquidGlassTheme.paletteOf(context) : null;
+        final shape = p != null
+            ? StadiumBorder(side: focused ? focusSide : BorderSide.none)
+            : focused
             ? (style.radius == null
                   ? StadiumBorder(side: focusSide)
                   : RoundedRectangleBorder(
@@ -127,20 +251,23 @@ extension _Widgets on _FileBrowserPageState {
                     ))
             : style.shape(const StadiumBorder());
         final textStyle = TextStyle(
-          fontSize: 12.5,
+          fontSize: p != null ? 13 : 12.5,
           height: 1,
-          color: style.textColor,
+          color: p?.label ?? style.textColor,
         );
 
         return Container(
-          height: style.height ?? 30,
+          height: p != null ? 36 : (style.height ?? 30),
           padding:
               style.padding ??
               const EdgeInsetsDirectional.fromSTEB(12, 0, 10, 0),
           alignment: Alignment.centerLeft,
           decoration: ShapeDecoration(
             shape: shape,
-            color: style.backgroundColor ?? scheme.surfaceContainer,
+            color:
+                p?.fieldBg.withValues(alpha: p.isDark ? 0.55 : 0.75) ??
+                style.backgroundColor ??
+                scheme.surfaceContainer,
           ),
           child: RawAutocomplete<String>(
             textEditingController: _pathCtrl,
@@ -204,7 +331,7 @@ extension _Widgets on _FileBrowserPageState {
     final shown = options.toList();
     return Material(
       elevation: 3,
-      borderRadius: BorderRadius.circular(11),
+      borderRadius: BorderRadius.circular(isIOS ? 16 : 11),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxHeight: 240),
@@ -216,7 +343,11 @@ extension _Widgets on _FileBrowserPageState {
             final option = shown[index];
             return ListTile(
               dense: true,
-              leading: const Icon(Icons.folder_outlined, size: 18),
+              leading: Icon(
+                Icons.folder_rounded,
+                size: 18,
+                color: isIOS ? _iosTint(context, _IosFileKind.folder) : null,
+              ),
               title: Text(option, maxLines: 1, overflow: TextOverflow.ellipsis),
               onTap: () => onSelected(option),
               // The other half of picking one: put it in the field and stay
@@ -256,6 +387,10 @@ extension _Widgets on _FileBrowserPageState {
                 isDir: e.isDir,
               ),
           ];
+
+    if (isIOS) {
+      return _buildIosSelectionBar(entries, peers, refOf, dragEntries);
+    }
 
     final scheme = Theme.of(context).colorScheme;
 
@@ -375,6 +510,107 @@ extension _Widgets on _FileBrowserPageState {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// The iOS selection bar: the same glass pill as the path bar, cancel on
+  /// the left, the count centred, send and delete on the right — every
+  /// button the same 36pt round shape, delete in a muted rose rather than
+  /// a warning red.
+  Widget _buildIosSelectionBar(
+    List<FileEntry> entries,
+    List<FileWorkspacePeer> peers,
+    FileRef Function(String path)? refOf,
+    List<FileDragEntry> dragEntries,
+  ) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+        child: LiquidGlassSurface(
+          height: 50,
+          borderRadius: BorderRadius.circular(25),
+          blurSigma: 22,
+          padding: const EdgeInsets.symmetric(horizontal: 7),
+          child: Row(
+            children: [
+              _iosBarButton(
+                icon: Icons.close_rounded,
+                label: libL10n.cancel,
+                onTap: _clearSelection,
+              ),
+              Expanded(
+                child: Text(
+                  l10n.selected(entries.length),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: p.label,
+                  ),
+                ),
+              ),
+              if (refOf != null && peers.isNotEmpty) ...[
+                ContextMenuButton(
+                  tooltip: l10n.sendTo,
+                  actions: () => [
+                    for (final peer in peers) ...[
+                      ContextMenuAction(
+                        icon: Icons.copy_all_outlined,
+                        text:
+                            '${libL10n.copy} → #${peer.slot} ${peer.label}',
+                        note: peer.currentPath,
+                        onTap: () => unawaited(
+                          _transferToPeer(
+                            dragEntries,
+                            refOf,
+                            peer,
+                            move: false,
+                          ),
+                        ),
+                      ),
+                      ContextMenuAction(
+                        icon: Icons.drive_file_move_outline,
+                        text: '${l10n.move} → #${peer.slot} ${peer.label}',
+                        note: peer.currentPath,
+                        onTap: () => unawaited(
+                          _transferToPeer(
+                            dragEntries,
+                            refOf,
+                            peer,
+                            move: true,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                  child: _iosBarButtonFace(Icons.copy_all_outlined),
+                ),
+                const SizedBox(width: 6),
+              ],
+              if (refOf != null) ...[
+                _iosBarButton(
+                  icon: Icons.drive_file_move_outline,
+                  label: l10n.sendTo,
+                  onTap: () => _sendAll(entries, refOf),
+                ),
+                const SizedBox(width: 6),
+              ],
+              _iosBarButton(
+                icon: Icons.delete_outline,
+                label: libL10n.delete,
+                iconColor: p.isDark
+                    ? const Color(0xFFD08A8A)
+                    : const Color(0xFFC46A6A),
+                onTap: () => _deleteAll(entries),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -552,7 +788,47 @@ extension _Widgets on _FileBrowserPageState {
     final workspace = FileWorkspaceScope.of(context);
     final useTable = workspace != null || isDesktop;
 
-    Widget upTile({required bool tableMode}) {
+    Widget upTile({
+      required bool tableMode,
+      bool iosFirst = false,
+      bool iosLast = false,
+    }) {
+      if (!tableMode && isIOS) {
+        final p = LiquidGlassTheme.paletteOf(context);
+        return _iosRowShell(
+          first: iosFirst,
+          last: iosLast,
+          onTap: () => _go(_path.goUp),
+          child: Row(
+            children: [
+              _iosIconTile(
+                context,
+                _IosFileKind.other,
+                Icons.arrow_upward_rounded,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  '..',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: -0.2,
+                    color: p.label,
+                  ),
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: p.tertiaryLabel,
+              ),
+            ],
+          ),
+        );
+      }
       if (!tableMode) {
         return ListTile(
           leading: const Icon(Icons.arrow_upward),
@@ -602,9 +878,15 @@ extension _Widgets on _FileBrowserPageState {
               SliverPadding(
                 padding: useTable
                     ? EdgeInsets.zero
+                    : isIOS
+                    ? const EdgeInsets.fromLTRB(16, 12, 16, 0)
                     : const EdgeInsets.fromLTRB(13, 10, 13, 0),
                 sliver: SliverToBoxAdapter(
-                  child: upTile(tableMode: useTable),
+                  child: upTile(
+                    tableMode: useTable,
+                    iosFirst: true,
+                    iosLast: true,
+                  ),
                 ),
               ),
             SliverFillRemaining(
@@ -723,6 +1005,35 @@ extension _Widgets on _FileBrowserPageState {
         final bottomPad = LiquidGlassTheme.isActive(context)
             ? MediaQuery.paddingOf(context).bottom + 10
             : 10.0;
+        if (isIOS) {
+          // One inset-grouped container, drawn row by row so the list
+          // stays lazy however large the directory is: the first row
+          // carries the top corners, the last the bottom ones, and every
+          // row but the last an inset hairline under it.
+          final count = items.length + up;
+          return FadeIn(
+            key: ValueKey(_path.path),
+            child: ListView.builder(
+              itemCount: count,
+              padding: EdgeInsets.fromLTRB(16, 12, 16, bottomPad),
+              itemBuilder: (context, index) {
+                if (up == 1 && index == 0) {
+                  return upTile(
+                    tableMode: false,
+                    iosFirst: true,
+                    iosLast: count == 1,
+                  );
+                }
+                return _buildEntry(
+                  items[index - up],
+                  narrow: narrow,
+                  iosFirst: index == 0,
+                  iosLast: index == count - 1,
+                );
+              },
+            ),
+          );
+        }
         final padding = EdgeInsets.fromLTRB(13, 10, 13, bottomPad);
         return FadeIn(
           key: ValueKey(_path.path),
@@ -746,6 +1057,8 @@ extension _Widgets on _FileBrowserPageState {
     bool tableMode = false,
     bool showTimeCol = false,
     bool showPermCol = false,
+    bool iosFirst = false,
+    bool iosLast = false,
   }) {
     final full = _fullPath(entry);
     final label = widget.args.labelOf?.call(entry, full);
@@ -940,6 +1253,78 @@ extension _Widgets on _FileBrowserPageState {
         );
       }
 
+      if (isIOS) {
+        final p = LiquidGlassTheme.paletteOf(context);
+        final kind = _iosKindOf(entry);
+        // Size and date on one secondary line; permissions stay in the
+        // long-press menu and the table layout, where there is room to
+        // read them.
+        final subtitle = [
+          if (label != null) entry.name,
+          if (entry.size case final size? when !entry.isDir) size.bytes2Str,
+          if (entry.modified case final at?) at.ymdhms(),
+        ].join(' · ');
+        return _iosRowShell(
+          first: iosFirst,
+          last: iosLast,
+          selected: selected,
+          outlined: dropHighlight || isCursor,
+          onTap: onTap,
+          onLongPress: onLongPress,
+          onSecondary: onSecondaryTap,
+          child: Row(
+            children: [
+              _iosIconTile(context, kind, _iosIconOf(kind)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label ?? entry.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: -0.2,
+                        color: p.label,
+                      ),
+                    ),
+                    if (subtitle.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: p.secondaryLabel,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (selected)
+                Icon(
+                  Icons.check_circle_rounded,
+                  size: 20,
+                  color: _iosTint(context, _IosFileKind.folder),
+                )
+              else if (entry.isDir)
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: p.tertiaryLabel,
+                ),
+            ],
+          ),
+        );
+      }
+
       final liquidGlass = LiquidGlassTheme.isActive(context);
       final Widget leadingWidget;
       if (liquidGlass) {
@@ -1107,6 +1492,109 @@ extension _Widgets on _FileBrowserPageState {
     );
   }
 
+  /// One row of the iOS inset-grouped list. The group is drawn row by row
+  /// (see `_buildListView`), so this carries the corners its position
+  /// implies and the hairline under every row but the last, inset to where
+  /// the text starts.
+  Widget _iosRowShell({
+    required bool first,
+    required bool last,
+    required VoidCallback onTap,
+    required Widget child,
+    VoidCallback? onLongPress,
+    void Function(Offset)? onSecondary,
+    bool selected = false,
+    bool outlined = false,
+  }) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    final radius = BorderRadius.vertical(
+      top: first ? const Radius.circular(16) : Radius.zero,
+      bottom: last ? const Radius.circular(16) : Radius.zero,
+    );
+    final bg = selected
+        ? Color.alphaBlend(
+            _iosTint(context, _IosFileKind.folder).withValues(alpha: 0.13),
+            p.cardTop,
+          )
+        : p.cardTop;
+    final row = ClipRRect(
+      borderRadius: radius,
+      child: Material(
+        color: bg,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            MergeSemantics(
+              child: Semantics(
+                button: true,
+                selected: selected,
+                child: InkWell(
+                  onTap: onTap,
+                  onLongPress: onLongPress,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 58),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 9,
+                      ),
+                      child: child,
+                    ),
+                  ),
+                ).onSecondary(onSecondary),
+              ),
+            ),
+            if (!last)
+              Padding(
+                // 14 padding + 36 icon tile + 12 gap: under the text.
+                padding: const EdgeInsets.only(left: 62),
+                child: Divider(
+                  height: 0.5,
+                  thickness: 0.5,
+                  color: p.hairline,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!outlined) return row;
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(
+          color: _iosTint(
+            context,
+            _IosFileKind.folder,
+          ).withValues(alpha: 0.8),
+          width: 1.5,
+        ),
+      ),
+      child: row,
+    );
+  }
+
+  /// The soft coloured square a row's glyph sits in, tinted by file type.
+  Widget _iosIconTile(
+    BuildContext context,
+    _IosFileKind kind,
+    IconData icon,
+  ) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    final tint = _iosTint(context, kind);
+    return Container(
+      width: 36,
+      height: 36,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        color: tint.withValues(alpha: p.isDark ? 0.20 : 0.13),
+      ),
+      child: Icon(icon, size: 19, color: tint),
+    );
+  }
+
   /// The icon pack's or theme's `file.<ext>` glyph when either has one, else
   /// an alias such as `file.css` for `.scss`, else `file.default`, else the
   /// built-in glyph.
@@ -1141,6 +1629,161 @@ extension _Widgets on _FileBrowserPageState {
       fallback: material,
     );
   }
+}
+
+/// What a row's icon square is coloured by on iOS. Coarser than the theme
+/// icon keys: the colour only has to say what sort of thing this is.
+enum _IosFileKind {
+  folder,
+  image,
+  video,
+  audio,
+  archive,
+  text,
+  code,
+  document,
+  link,
+  other,
+}
+
+_IosFileKind _iosKindOf(FileEntry entry) {
+  if (entry.isDir) return _IosFileKind.folder;
+  if (entry.kind == FileKind.link) return _IosFileKind.link;
+  final name = entry.name.toLowerCase();
+  final dot = name.lastIndexOf('.');
+  if (dot <= 0 || dot == name.length - 1) return _IosFileKind.other;
+  return switch (name.substring(dot + 1)) {
+    'png' ||
+    'jpg' ||
+    'jpeg' ||
+    'gif' ||
+    'webp' ||
+    'heic' ||
+    'heif' ||
+    'bmp' ||
+    'svg' ||
+    'ico' ||
+    'avif' ||
+    'tiff' => _IosFileKind.image,
+    'mp4' ||
+    'mov' ||
+    'mkv' ||
+    'avi' ||
+    'webm' ||
+    'm4v' ||
+    'wmv' ||
+    'flv' => _IosFileKind.video,
+    'mp3' ||
+    'wav' ||
+    'flac' ||
+    'm4a' ||
+    'aac' ||
+    'ogg' ||
+    'opus' ||
+    'wma' => _IosFileKind.audio,
+    'zip' ||
+    'tar' ||
+    'gz' ||
+    'bz2' ||
+    'xz' ||
+    '7z' ||
+    'rar' ||
+    'zst' ||
+    'tgz' => _IosFileKind.archive,
+    'txt' || 'md' || 'log' || 'rtf' => _IosFileKind.text,
+    'dart' ||
+    'js' ||
+    'ts' ||
+    'jsx' ||
+    'tsx' ||
+    'py' ||
+    'java' ||
+    'kt' ||
+    'c' ||
+    'h' ||
+    'cpp' ||
+    'hpp' ||
+    'cs' ||
+    'rs' ||
+    'go' ||
+    'sh' ||
+    'bash' ||
+    'zsh' ||
+    'json' ||
+    'yaml' ||
+    'yml' ||
+    'toml' ||
+    'xml' ||
+    'html' ||
+    'css' ||
+    'scss' ||
+    'sql' ||
+    'php' ||
+    'rb' ||
+    'swift' => _IosFileKind.code,
+    'pdf' ||
+    'doc' ||
+    'docx' ||
+    'xls' ||
+    'xlsx' ||
+    'ppt' ||
+    'pptx' ||
+    'odt' ||
+    'ods' ||
+    'odp' => _IosFileKind.document,
+    _ => _IosFileKind.other,
+  };
+}
+
+IconData _iosIconOf(_IosFileKind kind) => switch (kind) {
+  _IosFileKind.folder => Icons.folder_rounded,
+  _IosFileKind.image => Icons.image_rounded,
+  _IosFileKind.video => Icons.movie_rounded,
+  _IosFileKind.audio => Icons.music_note_rounded,
+  _IosFileKind.archive => Icons.folder_zip_rounded,
+  _IosFileKind.text => Icons.article_rounded,
+  _IosFileKind.code => Icons.code_rounded,
+  _IosFileKind.document => Icons.description_rounded,
+  _IosFileKind.link => Icons.link_rounded,
+  _IosFileKind.other => Icons.insert_drive_file_rounded,
+};
+
+/// Muted, low-saturation tints — a little colour, never a warning. The
+/// dark variants are the same hues lifted so they read on a dark card.
+Color _iosTint(BuildContext context, _IosFileKind kind) {
+  final dark = LiquidGlassTheme.paletteOf(context).isDark;
+  return switch (kind) {
+    _IosFileKind.folder => dark
+        ? const Color(0xFF7AA5D8)
+        : const Color(0xFF5E8CC9),
+    _IosFileKind.image => dark
+        ? const Color(0xFFB198D9)
+        : const Color(0xFF9A7BC8),
+    _IosFileKind.video => dark
+        ? const Color(0xFF93A3D4)
+        : const Color(0xFF6E7FC0),
+    _IosFileKind.audio => dark
+        ? const Color(0xFF7FB8C4)
+        : const Color(0xFF5A9AA8),
+    _IosFileKind.archive => dark
+        ? const Color(0xFFDEA06B)
+        : const Color(0xFFD08A4E),
+    _IosFileKind.text => dark
+        ? const Color(0xFF9AA0A8)
+        : const Color(0xFF8A8F98),
+    _IosFileKind.code => dark
+        ? const Color(0xFF7AB892)
+        : const Color(0xFF5FA37A),
+    _IosFileKind.document => dark
+        ? const Color(0xFFD08A8A)
+        : const Color(0xFFC46A6A),
+    _IosFileKind.link => dark
+        ? const Color(0xFF8FA8BC)
+        : const Color(0xFF7490A8),
+    _IosFileKind.other => dark
+        ? const Color(0xFF9AA0A8)
+        : const Color(0xFF8A8F98),
+  };
 }
 
 /// Optically scales built-in file-type glyphs (such as full-bleed FontAwesome
@@ -1340,14 +1983,23 @@ final class _EmptyDirView extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: scheme.surfaceContainerHigh,
+                      color: isIOS
+                          ? _iosTint(
+                              context,
+                              _IosFileKind.folder,
+                            ).withValues(alpha: 0.13)
+                          : scheme.surfaceContainerHigh,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     alignment: Alignment.center,
                     child: Icon(
-                      Icons.folder_open_outlined,
+                      isIOS
+                          ? Icons.folder_rounded
+                          : Icons.folder_open_outlined,
                       size: 22,
-                      color: scheme.onSurfaceVariant,
+                      color: isIOS
+                          ? _iosTint(context, _IosFileKind.folder)
+                          : scheme.onSurfaceVariant,
                     ),
                   ),
                 ),

@@ -593,6 +593,12 @@ class _FileBrowserPageState extends ConsumerState<FileBrowserPage>
     // directory again — not to rebuild on every progress tick.
     ref.listen(fileTransferProvider, (_, next) => _refreshOnArrival(next));
 
+    // On iOS the add and sort menus live in the bottom path bar instead,
+    // mirroring back/home on its left (see `_buildIosBottom`); keeping them
+    // up here too would be the same two menus twice. A picker keeps the
+    // sort menu here, because its bottom bar is the confirm row and has no
+    // room for it.
+    final iosPathBarActions = isIOS && !_isPicking;
     final actions = <BarAction>[
       ...?widget.args.extraActions?.call(this),
       // The same menu a right-click on the directory gives — new folder, new
@@ -600,7 +606,9 @@ class _FileBrowserPageState extends ConsumerState<FileBrowserPage>
       // reachable only by secondary tap, which a phone does not have, so on
       // every mobile build the one visible `+` in this tab belonged to the
       // *server* list and adding a file had no button at all.
-      if (!widget.args.isPickFile && !widget.args.isPickDir)
+      if (!widget.args.isPickFile &&
+          !widget.args.isPickDir &&
+          !iosPathBarActions)
         // A menu that drops from this button rather than a dialog in the
         // middle of the page.
         BarAction.menu(
@@ -608,7 +616,7 @@ class _FileBrowserPageState extends ConsumerState<FileBrowserPage>
           label: libL10n.add,
           menu: () => _createActions,
         ),
-      _viewAction,
+      if (!iosPathBarActions) _viewAction,
       BarAction(
         icon: Icons.search,
         label: libL10n.search,
@@ -806,39 +814,43 @@ class _FileBrowserPageState extends ConsumerState<FileBrowserPage>
   /// toolbar has no room for a button each.
   BarAction get _viewAction => BarAction.listen(
     listenable: _sort,
-    build: (_) {
-      final value = _sort.value;
-      final hidden = Stores.setting.showHiddenFiles.fetch();
-      return BarAction.menu(
-        icon: Icons.sort,
-        label: libL10n.sort,
-        menu: () => [
-          for (final by in _SortBy.values)
-            ContextMenuAction(
-              text: by.i18n,
-              // The direction, on the one that is doing the sorting. Tapping
-              // it again is what flips it, so it has to be visible there.
-              note: by == value.by ? (value.reversed ? '↓' : '↑') : null,
-              checked: by == value.by,
-              onTap: () => _sort.value = by == value.by
-                  ? _SortOption(by: by, reversed: !value.reversed)
-                  : _SortOption(by: by, reversed: value.reversed),
-            ),
-          ContextMenuAction(
-            text: l10n.showHiddenFiles,
-            icon: hidden ? Icons.check_box : Icons.check_box_outline_blank,
-            onTap: () {
-              Stores.setting.showHiddenFiles.put(!hidden);
-              // The setting is read while sorting, so the list has to be
-              // asked to sort again — nothing about the listing changed.
-              _sort.notify();
-            },
-          ),
-        ],
-      );
-    },
+    build: (_) => BarAction.menu(
+      icon: Icons.sort,
+      label: libL10n.sort,
+      menu: () => _sortMenuActions,
+    ),
   );
 
+  /// The sort menu itself, shared by the toolbar button above and the iOS
+  /// path bar's sort button. Read when the menu opens, so the check mark
+  /// and direction are the ones in force at that moment.
+  List<ContextMenuAction> get _sortMenuActions {
+    final value = _sort.value;
+    final hidden = Stores.setting.showHiddenFiles.fetch();
+    return [
+      for (final by in _SortBy.values)
+        ContextMenuAction(
+          text: by.i18n,
+          // The direction, on the one that is doing the sorting. Tapping
+          // it again is what flips it, so it has to be visible there.
+          note: by == value.by ? (value.reversed ? '↓' : '↑') : null,
+          checked: by == value.by,
+          onTap: () => _sort.value = by == value.by
+              ? _SortOption(by: by, reversed: !value.reversed)
+              : _SortOption(by: by, reversed: value.reversed),
+        ),
+      ContextMenuAction(
+        text: l10n.showHiddenFiles,
+        icon: hidden ? Icons.check_box : Icons.check_box_outline_blank,
+        onTap: () {
+          Stores.setting.showHiddenFiles.put(!hidden);
+          // The setting is read while sorting, so the list has to be
+          // asked to sort again — nothing about the listing changed.
+          _sort.notify();
+        },
+      ),
+    ];
+  }
 }
 
 final _fileBrowserProvider = NotifierProvider.autoDispose

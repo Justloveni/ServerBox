@@ -566,22 +566,39 @@ final class _AppearanceAccentSwatchTile extends StatelessWidget {
     return ValBuilder(
       listenable: Stores.setting.colorSeed.listenable(),
       builder: (_) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (final preset in LiquidGlassAccentPreset.presets)
-                _AccentDotButton(
-                  color: preset.color,
-                  selected: LiquidGlassTheme.isAccentPresetSelected(
-                    context,
-                    preset.color,
-                  ),
-                  onTap: () => _applyAccent(preset.color),
+        final dots = Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (final preset in LiquidGlassAccentPreset.presets)
+              _AccentDotButton(
+                color: preset.color,
+                selected: LiquidGlassTheme.isAccentPresetSelected(
+                  context,
+                  preset.color,
                 ),
-            ],
+                onTap: () => _applyAccent(preset.color),
+              ),
+          ],
+        );
+        return Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: isIOS ? 9 : 12,
           ),
+          // On iOS the same row as the root list's theme card: the palette
+          // square at the head, the dots spread over what is left.
+          child: isIOS
+              ? Row(
+                  children: [
+                    const SettingsRowIconBadge(
+                      Icons.palette_rounded,
+                      color: Color(0xFFC97B9A),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(child: dots),
+                  ],
+                )
+              : dots,
         );
       },
     );

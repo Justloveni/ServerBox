@@ -2,6 +2,8 @@ import 'package:fl_lib/fl_lib.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:server_box/view/page/setting/platform/platform_pub.dart';
 import 'package:server_box/view/widget/group_title.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
+import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 
 /// What a settings form is spaced by, which is the design's 17 minus what a
 /// `CardX` already carries: a `Card` brings a margin of 4 on every side, so 13
@@ -109,6 +111,64 @@ final class SettingsDisabledScope extends StatelessWidget {
   }
 }
 
+/// The coloured icon square at the head of an iOS settings row.
+///
+/// Soft, low-saturation tints rather than the saturated system colours: a
+/// page of twenty rows should read as one quiet list with a little colour
+/// in it, not as twenty competing badges. The tint is picked from [seed]
+/// (the row's label) so neighbouring rows differ and a row keeps its colour
+/// between visits; an explicit [color] — a destructive row's red, say —
+/// wins over the palette.
+///
+/// Off iOS this is the plain [Icon] it replaces, so a call site can use it
+/// unconditionally and other platforms keep their rows exactly as they were.
+final class SettingsRowIconBadge extends StatelessWidget {
+  const SettingsRowIconBadge(this.icon, {super.key, this.color, this.seed});
+
+  final IconData icon;
+  final Color? color;
+  final String? seed;
+
+  static const _palette = <Color>[
+    Color(0xFF6B93D6), // soft blue
+    Color(0xFF4FA8A0), // teal
+    Color(0xFF7BA05B), // sage
+    Color(0xFFD9A441), // muted amber
+    Color(0xFFD97B6C), // muted coral
+    Color(0xFF8B7FD4), // lavender
+    Color(0xFFC97B9A), // muted rose
+    Color(0xFF5E9BB8), // steel cyan
+    Color(0xFF7C8DA6), // slate
+  ];
+
+  /// The palette colour [seed] lands on. A hand-rolled hash, because
+  /// [String.hashCode] is not promised stable between runs and a row that
+  /// changed colour on relaunch would look like a different row.
+  static Color colorFor(String? seed) {
+    if (seed == null || seed.isEmpty) return _palette.first;
+    var hash = 0;
+    for (final unit in seed.codeUnits) {
+      hash = (hash * 31 + unit) & 0x3fffffff;
+    }
+    return _palette[hash % _palette.length];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isIOS) return Icon(icon, color: color);
+    return LiquidGlassIconBadge(icon: icon, color: color ?? colorFor(seed));
+  }
+}
+
+/// [leading] as an iOS settings row wants it: a plain [Icon] becomes a
+/// [SettingsRowIconBadge], anything else (an avatar, a thumbnail, a badge
+/// already) is left alone. For rows built inside a builder, which
+/// [SettingsGroupView] cannot see into to restyle itself.
+Widget settingsLeadingBadge(Widget leading, {String? seed}) {
+  if (!isIOS || leading is! Icon || leading.icon == null) return leading;
+  return SettingsRowIconBadge(leading.icon!, color: leading.color, seed: seed);
+}
+
 /// A group, drawn.
 final class SettingsGroupView extends StatelessWidget {
   const SettingsGroupView(this.group, {super.key, this.animated = false});
@@ -140,6 +200,7 @@ final class SettingsGroupView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isIOS) return _buildIos(context);
     final rows = [for (final row in group.rows) row.build()];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -167,6 +228,184 @@ final class SettingsGroupView extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  /// The iOS inset-grouped form: a small grey heading over one rounded
+  /// card, hairlines between rows indented to the titles, and every row
+  /// the same height with a coloured icon square at its head — the same
+  /// metrics as the root settings list, so going one level in does not
+  /// change what a row looks like.
+  ///
+  /// Rows that are a plain [ListTile] are redrawn from their parts (see
+  /// [_iosRow]); rows that draw themselves — sliders, pickers, chip
+  /// sections — are left as they are inside the card. The tile theme below
+  /// is for the second kind when they contain a [ListTile] of their own
+  /// behind a builder, so those still land on the same padding and height.
+  Widget _buildIos(BuildContext context) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    final rows = [
+      for (final row in group.rows) _iosRow(context, row, row.build()),
+    ];
+    final divider = Divider(
+      height: 0.5,
+      thickness: 0.5,
+      indent: 66,
+      color: p.hairline,
+    );
+    final Widget body;
+    if (!group.carded) {
+      body = _rows(context, rows);
+    } else if (animated) {
+      body = LiquidGlassCard(
+        child: AnimatedColumn(
+          duration: context.motion(Durations.medium2),
+          separator: divider,
+          children: [
+            for (final (at, row) in rows.indexed)
+              KeyedSubtree(
+                key: ValueKey(group.rows[at].id ?? group.rows[at].label),
+                child: row,
+              ),
+          ],
+        ),
+      );
+    } else {
+      body = LiquidGlassGroupedCard(dividerIndent: 66, children: rows);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GroupTitle(
+          group.title,
+          right: group.right,
+          onTap: group.onTitleTap,
+          padding: const EdgeInsets.fromLTRB(3, 4, 3, 7),
+        ),
+        ListTileTheme.merge(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+          horizontalTitleGap: 14,
+          minLeadingWidth: LiquidGlassTheme.iconBadgeSize,
+          minVerticalPadding: 9,
+          minTileHeight: 54,
+          titleTextStyle: TextStyle(
+            fontSize: LiquidGlassTheme.rowTitleSize,
+            fontWeight: FontWeight.w400,
+            letterSpacing: -0.2,
+            color: p.label,
+          ),
+          subtitleTextStyle: TextStyle(fontSize: 13, color: p.secondaryLabel),
+          leadingAndTrailingTextStyle: TextStyle(
+            fontSize: 15,
+            color: p.secondaryLabel,
+          ),
+          iconColor: p.secondaryLabel,
+          child: body,
+        ),
+      ],
+    );
+  }
+
+  /// One row in the iOS form, redrawn from the [ListTile] it was built as.
+  ///
+  /// The parts are the tile's own — title, subtitle, trailing control and
+  /// tap handler move across untouched, so what the row does cannot drift
+  /// from what it did. Only the chrome changes: the icon gains its square,
+  /// the arrow becomes the grouped list's chevron, and the height, padding
+  /// and type match every other row. A row with no leading widget keeps a
+  /// square's worth of space so its title still lines up with the rest.
+  Widget _iosRow(BuildContext context, SettingsRow spec, Widget row) {
+    if (row is! ListTile) return row;
+    final p = LiquidGlassTheme.paletteOf(context);
+    final leading = switch (row.leading) {
+      null => const SizedBox(width: LiquidGlassTheme.iconBadgeSize),
+      Icon(:final icon?, :final color) => SettingsRowIconBadge(
+        icon,
+        color: color,
+        seed: spec.label,
+      ),
+      final other => other,
+    };
+    final trailing = switch (row.trailing) {
+      Icon(icon: Icons.keyboard_arrow_right) ||
+      Icon(icon: Icons.chevron_right) ||
+      Icon(icon: Icons.arrow_forward_ios) => Icon(
+        Icons.chevron_right_rounded,
+        size: 21,
+        color: p.tertiaryLabel,
+      ),
+      final other => other,
+    };
+    Widget content = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 54),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        child: Row(
+          children: [
+            leading,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (row.title case final title?)
+                    DefaultTextStyle.merge(
+                      style: TextStyle(
+                        fontSize: LiquidGlassTheme.rowTitleSize,
+                        fontWeight: FontWeight.w400,
+                        letterSpacing: -0.2,
+                        color: p.label,
+                      ),
+                      child: title,
+                    ),
+                  if (row.subtitle case final subtitle?) ...[
+                    const SizedBox(height: 2),
+                    DefaultTextStyle.merge(
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: p.secondaryLabel,
+                      ),
+                      child: subtitle,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (trailing != null) ...[
+              const SizedBox(width: 8),
+              // A right-hand value reads grey; a control with a style of
+              // its own (a switch, a button) is unaffected.
+              DefaultTextStyle.merge(
+                style: TextStyle(fontSize: 15, color: p.secondaryLabel),
+                child: trailing,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+    if (row.selected) {
+      content = Ink(
+        decoration: BoxDecoration(color: p.blue.withValues(alpha: 0.08)),
+        child: content,
+      );
+    }
+    final result = InkWell(
+      key: row.key,
+      onTap: row.enabled ? row.onTap : null,
+      onLongPress: row.enabled ? row.onLongPress : null,
+      onFocusChange: row.onFocusChange,
+      mouseCursor: row.mouseCursor,
+      focusColor: row.focusColor,
+      hoverColor: row.hoverColor,
+      splashColor: row.splashColor,
+      focusNode: row.focusNode,
+      autofocus: row.autofocus,
+      enableFeedback: row.enableFeedback ?? true,
+      child: content,
+    );
+    if (row.enabled) return result;
+    return Opacity(opacity: 0.45, child: result);
   }
 
   /// The rows, separated rather than each carded.

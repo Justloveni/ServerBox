@@ -262,14 +262,30 @@ final class SettingsList extends StatelessWidget {
 
   List<Widget> _buildLiquidGlassSections(BuildContext context) {
     final p = LiquidGlassTheme.paletteOf(context);
-    final sections = <({String? title, List<SettingsNode> items})>[];
+    // Grouped by what the row is for, not by the menu's own headings:
+    // preferences on their own, then everything that reaches a machine —
+    // server, terminal, files, the keys they sign in with and the network
+    // under them — then the data and the app itself. The theme card above
+    // is its own group. A node this does not know (the account row) reads
+    // as a preference.
+    final sections = <({String title, List<SettingsNode> items})>[
+      (title: l10n.settingsGroupPreferences, items: []),
+      (title: l10n.settingsGroupConnections, items: []),
+      (title: l10n.settingsGroupDataAbout, items: []),
+    ];
     for (final node in nodes) {
-      if (node.groupTitle != null || sections.isEmpty) {
-        sections.add((title: node.groupTitle, items: [node]));
-      } else {
-        sections.last.items.add(node);
-      }
+      final section = switch (node.id) {
+        'server' ||
+        'terminal' ||
+        'file' ||
+        'credentials' ||
+        'network' => sections[1],
+        'backup' || 'about' => sections[2],
+        _ => sections[0],
+      };
+      section.items.add(node);
     }
+    sections.removeWhere((section) => section.items.isEmpty);
 
     final out = <Widget>[];
     if (getIt.isRegistered<SettingStore>()) {
@@ -277,16 +293,12 @@ final class SettingsList extends StatelessWidget {
       out.add(const _AppearanceQuickCard());
     }
     for (final (secIndex, sec) in sections.indexed) {
-      if (sec.title case final groupTitle?) {
-        out.add(
-          LiquidGlassSectionHeader(
-            groupTitle,
-            first: secIndex == 0 && !getIt.isRegistered<SettingStore>(),
-          ),
-        );
-      } else if (secIndex > 0 || getIt.isRegistered<SettingStore>()) {
-        out.add(const SizedBox(height: 16));
-      }
+      out.add(
+        LiquidGlassSectionHeader(
+          sec.title,
+          first: secIndex == 0 && !getIt.isRegistered<SettingStore>(),
+        ),
+      );
       out.add(
         LiquidGlassGroupedCard(
           dividerIndent: 66,
@@ -312,7 +324,7 @@ final class SettingsList extends StatelessWidget {
     SettingsNode node,
     LiquidGlassPalette p,
   ) {
-    final (top, bottom) = _badgeGradient(node.id, p);
+    final badgeColor = _badgeColor(node.id);
     return InkWell(
       onTap: () => onTap(node),
       child: ConstrainedBox(
@@ -322,11 +334,7 @@ final class SettingsList extends StatelessWidget {
           child: Row(
             children: [
               node.leading?.call(LiquidGlassTheme.iconBadgeSize) ??
-                  LiquidGlassIconBadge(
-                    icon: node.icon,
-                    color: top,
-                    bottomColor: bottom,
-                  ),
+                  LiquidGlassIconBadge(icon: node.icon, color: badgeColor),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -365,21 +373,23 @@ final class SettingsList extends StatelessWidget {
     );
   }
 
-  static (Color, Color) _badgeGradient(String id, LiquidGlassPalette p) =>
-      switch (id) {
-        'app' => const (Color(0xFF4E8EFF), Color(0xFF2563EB)),
-        'plugins' => const (Color(0xFFE76DC3), Color(0xFFC23F9B)),
-        'ai' => const (Color(0xFF8B7BFF), Color(0xFF5B46E6)),
-        'server' => const (Color(0xFF4BB8FF), Color(0xFF1985E6)),
-        'terminal' => const (Color(0xFF5EDB4B), Color(0xFF2CB427)),
-        'file' => const (Color(0xFF5AC8DE), Color(0xFF2A99B3)),
-        'container' => const (Color(0xFFF7A13B), Color(0xFFE3781E)),
-        'credentials' => const (Color(0xFFF8CA45), Color(0xFFE39B16)),
-        'network' => const (Color(0xFF5EDB4B), Color(0xFF2CB427)),
-        'backup' => const (Color(0xFF4BB8FF), Color(0xFF1985E6)),
-        'about' => const (Color(0xFFF27B55), Color(0xFFD64B2A)),
-        _ => (p.blue, Color.lerp(p.blue, Colors.black, 0.16)!),
-      };
+  /// Soft, low-saturation tints, the same palette the rows inside these
+  /// subjects use (`SettingsRowIconBadge`): a little colour per row, none
+  /// of it shouting.
+  static Color _badgeColor(String id) => switch (id) {
+    'app' => const Color(0xFF6B93D6),
+    'plugins' => const Color(0xFFC97B9A),
+    'ai' => const Color(0xFF8B7FD4),
+    'server' => const Color(0xFF4FA8A0),
+    'terminal' => const Color(0xFF7BA05B),
+    'file' => const Color(0xFFD9A441),
+    'container' => const Color(0xFFD97B6C),
+    'credentials' => const Color(0xFF8B7FD4),
+    'network' => const Color(0xFF5E9BB8),
+    'backup' => const Color(0xFFC97B9A),
+    'about' => const Color(0xFF7C8DA6),
+    _ => const Color(0xFF6B93D6),
+  };
 }
 
 final class _AppearanceQuickCard extends StatelessWidget {
@@ -417,7 +427,7 @@ final class _AppearanceQuickCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = LiquidGlassTheme.paletteOf(context);
     return LiquidGlassGroupedCard(
-      dividerIndent: 16,
+      dividerIndent: 66,
       children: [
         ValBuilder(
           listenable: Stores.setting.themeMode.listenable(),
@@ -425,12 +435,12 @@ final class _AppearanceQuickCard extends StatelessWidget {
             final locked = ThemePackages.activeTheme?.lockedMode;
             final activeMode = locked?.index ?? mode;
             return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
               child: Row(
                 children: [
                   LiquidGlassIconBadge(
                     icon: Icons.dark_mode_rounded,
-                    color: p.accent,
+                    color: const Color(0xFF8B7FD4),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -466,12 +476,12 @@ final class _AppearanceQuickCard extends StatelessWidget {
           listenable: Stores.setting.colorSeed.listenable(),
           builder: (_) {
             return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
               child: Row(
                 children: [
                   LiquidGlassIconBadge(
                     icon: Icons.palette_rounded,
-                    color: p.accent,
+                    color: const Color(0xFFC97B9A),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -531,12 +541,12 @@ final class _AppearanceQuickCard extends StatelessWidget {
           listenable: Stores.setting.iosMinimalHostList.listenable(),
           builder: (minimal) {
             return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
               child: Row(
                 children: [
                   LiquidGlassIconBadge(
                     icon: Icons.view_headline_rounded,
-                    color: p.secondaryLabel,
+                    color: const Color(0xFF7C8DA6),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -611,7 +621,21 @@ final class _QuickSegmentedBar<T> extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(11.5),
-                    color: optVal == value ? p.accent : Colors.transparent,
+                    // The iOS segmented control: a grey track and the
+                    // chosen segment lifted out of it in white (or a
+                    // lighter grey in the dark), not a solid accent block
+                    // competing with the row it sits in.
+                    color: optVal == value
+                        ? (p.isDark
+                              ? const Color(0xFF3A3A3E)
+                              : Colors.white)
+                        : Colors.transparent,
+                    border: Border.all(
+                      color: optVal == value
+                          ? p.iconTileBorder
+                          : Colors.transparent,
+                      width: 0.5,
+                    ),
                   ),
                   child: Text(
                     label,
@@ -621,7 +645,7 @@ final class _QuickSegmentedBar<T> extends StatelessWidget {
                       height: 1.1,
                       fontWeight:
                           optVal == value ? FontWeight.w600 : FontWeight.w500,
-                      color: optVal == value ? p.onAccent : p.secondaryLabel,
+                      color: optVal == value ? p.label : p.secondaryLabel,
                     ),
                   ),
                 ),
