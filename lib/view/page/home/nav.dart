@@ -92,15 +92,20 @@ extension _HomePageStrip on _HomePageState {
     return right == Stores.setting.rightHanded.fetch() ? bar : null;
   }
 
-  Widget _buildBottomBar() {
+  Widget _buildBottomBar({bool visible = true}) {
     // The bar's own width, which is not the window's wherever something
     // stands beside it.
     return LayoutBuilder(
-      builder: (context, constraints) => _buildBar(context, constraints.maxWidth),
+      builder: (context, constraints) =>
+          _buildBar(context, constraints.maxWidth, visible: visible),
     );
   }
 
-  Widget _buildBar(BuildContext context, double width) {
+  Widget _buildBar(
+    BuildContext context,
+    double width, {
+    bool visible = true,
+  }) {
     return ListenableBuilder(
       listenable: Listenable.merge([
         _selectIndex,
@@ -139,6 +144,23 @@ extension _HomePageStrip on _HomePageState {
             ),
             _ => null,
           };
+          (String, String) sfSymbolFor(AppTab tab) => switch (tab) {
+            AppTab.server => ('server.rack', 'server.rack'),
+            AppTab.ssh => ('terminal', 'terminal.fill'),
+            AppTab.file => ('folder', 'folder.fill'),
+            AppTab.snippet => (
+              'chevron.left.forwardslash.chevron.right',
+              'chevron.left.forwardslash.chevron.right',
+            ),
+            AppTab.agent => ('sparkles', 'sparkles'),
+            AppTab.remoteDesktop => ('desktopcomputer', 'desktopcomputer'),
+            AppTab.virt => ('cpu', 'cpu.fill'),
+            AppTab.workspace => (
+              'rectangle.split.2x2',
+              'rectangle.split.2x2.fill',
+            ),
+            AppTab.monitor => ('waveform.path.ecg', 'waveform.path.ecg'),
+          };
           return AppNavBar(
             key: _navKey,
             selectedIndex: _settingsOpen ? -1 : _selectIndex.value,
@@ -170,6 +192,11 @@ extension _HomePageStrip on _HomePageState {
                 currentTab == AppTab.ssh &&
                 !_settingsOpen &&
                 LiquidGlassTheme.terminalDarkOverlay.value,
+            visible: visible,
+            nativeSymbols: [
+              for (final tab in shown) sfSymbolFor(tab),
+              ('gearshape', 'gearshape.fill'),
+            ],
           );
         }
 

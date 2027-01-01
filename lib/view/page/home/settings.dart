@@ -12,7 +12,7 @@ extension _HomePageSettings on _HomePageState {
   ///
   /// The bar is the tabs', so the settings cover it as they arrive; their own
   /// bar is the way out.
-  Widget _buildArea({required Widget? bar}) {
+  Widget _buildArea({required Widget Function(bool visible)? barBuilder}) {
     final liquidGlass = LiquidGlassTheme.isActive(context);
     final areaNavigator = NestedNavigator(
       navigatorKey: _areaNavKey,
@@ -31,13 +31,13 @@ extension _HomePageSettings on _HomePageState {
           child: Scaffold(
             backgroundColor: Colors.transparent,
             body: _buildTabPages(),
-            bottomNavigationBar: liquidGlass ? null : bar,
+            bottomNavigationBar: liquidGlass ? null : barBuilder?.call(true),
           ),
         ),
       ),
     );
 
-    if (!liquidGlass || bar == null) return areaNavigator;
+    if (!liquidGlass || barBuilder == null) return areaNavigator;
 
     return Stack(
       fit: StackFit.expand,
@@ -54,19 +54,29 @@ extension _HomePageSettings on _HomePageState {
               );
               final settingsAtRoot = ref.watch(settingsAtRootProvider);
               return ListenableBuilder(
-                listenable: Listenable.merge([_selectIndex, _tabDepthVersion]),
+                listenable: Listenable.merge([
+                  _selectIndex,
+                  _tabDepthVersion,
+                  LiquidGlassNativeTabBar.supported,
+                ]),
                 builder: (ctx, _) {
                   final showBar = !_isServerFullscreenMode &&
                       !_wantsWindow &&
                       (settingsOpen
                           ? settingsAtRoot
                           : _currentTabPageDepth == 0);
+                  final useNativeBar = LiquidGlassNativeTabBar.supported.value;
                   final p = LiquidGlassTheme.paletteOf(ctx);
                   final fadeBase = p.canvasSolid;
+                  final bar = barBuilder(showBar);
                   return IgnorePointer(
                     ignoring: !showBar,
                     child: AnimatedSlide(
-                      offset: showBar ? Offset.zero : const Offset(0, 1.35),
+                      // Native iOS 26 UITabBar animates slide/fade inside UIKit
+                      // to prevent Impeller platform-view double-paint ghosting.
+                      offset: useNativeBar || showBar
+                          ? Offset.zero
+                          : const Offset(0, 1.35),
                       duration: ctx.motion(const Duration(milliseconds: 280)),
                       curve: Curves.easeOutCubic,
                       child: AnimatedOpacity(
@@ -76,24 +86,29 @@ extension _HomePageSettings on _HomePageState {
                         child: Stack(
                           alignment: Alignment.bottomCenter,
                           children: [
-                            Positioned.fill(
-                              child: IgnorePointer(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      stops: const [0.0, 0.55, 1.0],
-                                      colors: [
-                                        fadeBase.withValues(alpha: 0.0),
-                                        fadeBase.withValues(alpha: p.isDark ? 0.42 : 0.52),
-                                        fadeBase.withValues(alpha: p.isDark ? 0.78 : 0.84),
-                                      ],
+                            if (!useNativeBar)
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        stops: const [0.0, 0.55, 1.0],
+                                        colors: [
+                                          fadeBase.withValues(alpha: 0.0),
+                                          fadeBase.withValues(
+                                            alpha: p.isDark ? 0.08 : 0.10,
+                                          ),
+                                          fadeBase.withValues(
+                                            alpha: p.isDark ? 0.22 : 0.26,
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
                             bar,
                           ],
                         ),

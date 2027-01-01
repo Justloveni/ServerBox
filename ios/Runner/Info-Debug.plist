@@ -21,6 +21,8 @@
 			<string>en</string>
 			<string>zh</string>
 		</array>
+		<key>CFBundleDisplayName</key>
+		<string>云盒</string>
 		<key>CFBundleName</key>
 		<string>ServerBox</string>
 		<key>CFBundlePackageType</key>

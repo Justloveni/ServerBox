@@ -44,6 +44,7 @@ import 'package:server_box/view/page/setting/entry.dart';
 import 'package:server_box/view/tray.dart';
 import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
 import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
+import 'package:server_box/view/widget/liquid_glass/native_tab_bar.dart';
 import 'package:server_box/view/widget/nav_bar.dart';
 import 'package:server_box/view/widget/nav_rail.dart';
 
@@ -541,7 +542,9 @@ class _HomePageState extends ConsumerState<HomePage>
                   child: RailBeside(
                     present: _hasRail(narrow, column),
                     child: _buildArea(
-                      bar: narrow && !_wantsWindow && column == null ? _buildBottomBar() : null,
+                      barBuilder: narrow && !_wantsWindow && column == null
+                          ? (visible) => _buildBottomBar(visible: visible)
+                          : null,
                     ),
                   ),
                 ),

@@ -27,6 +27,7 @@ import 'package:server_box/view/page/setting/menu.dart';
 import 'package:server_box/view/widget/group_title.dart';
 import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
 import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
+import 'package:server_box/view/widget/liquid_glass/native_tab_bar.dart';
 import 'package:server_box/view/widget/nav_bar.dart';
 import 'package:server_box/view/widget/nav_rail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -52,6 +53,7 @@ void main() {
   });
 
   tearDown(() async {
+    LiquidGlassNativeTabBar.resetForTest();
     await getIt.reset();
     await SqliteDb.close();
   });
@@ -170,6 +172,62 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(LiquidGlassSurface), findsNothing);
+  });
+
+  testWidgets('AppNavBar renders NativeLiquidGlassTabBar with 4 SF Symbol slots on iOS 26+', (
+    tester,
+  ) async {
+    LiquidGlassNativeTabBar.setSupportedForTest(true);
+    await tester.pumpWidget(
+      wrap(
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: AppNavBar(
+            items: const [
+              NavRailItem(
+                icon: LiquidGlassTabIcon(kind: LiquidGlassTabIconKind.hosts),
+                selectedIcon: LiquidGlassTabIcon(kind: LiquidGlassTabIconKind.hosts),
+                label: 'Hosts',
+              ),
+              NavRailItem(
+                icon: LiquidGlassTabIcon(kind: LiquidGlassTabIconKind.terminal),
+                selectedIcon: LiquidGlassTabIcon(kind: LiquidGlassTabIconKind.terminal),
+                label: 'Terminal',
+              ),
+              NavRailItem(
+                icon: LiquidGlassTabIcon(kind: LiquidGlassTabIconKind.files),
+                selectedIcon: LiquidGlassTabIcon(kind: LiquidGlassTabIconKind.files),
+                label: 'Files',
+              ),
+            ],
+            selectedIndex: 1,
+            onSelected: (_) {},
+            settingsItem: const NavRailItem(
+              icon: LiquidGlassTabIcon(kind: LiquidGlassTabIconKind.settings),
+              selectedIcon: LiquidGlassTabIcon(kind: LiquidGlassTabIconKind.settings),
+              label: 'Settings',
+            ),
+            onSettingsTap: () {},
+          ),
+        ),
+        brightness: Brightness.light,
+      ),
+    );
+    await tester.pump();
+
+    final nativeBar = tester.widget<NativeLiquidGlassTabBar>(
+      find.byType(NativeLiquidGlassTabBar),
+    );
+    expect(nativeBar.items.map((e) => e.symbol).toList(), [
+      'server.rack',
+      'terminal',
+      'folder',
+      'gearshape',
+    ]);
+    expect(nativeBar.selectedIndex, 1);
+    expect(nativeBar.isDark, isFalse);
+    expect(nativeBar.visible, isTrue);
+    expect(find.byType(UiKitView), findsOneWidget);
   });
 
   testWidgets('LiquidGlassSurface falls back cleanly under highContrast accessibility', (

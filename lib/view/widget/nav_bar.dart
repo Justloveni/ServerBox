@@ -6,6 +6,7 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
 import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
+import 'package:server_box/view/widget/liquid_glass/native_tab_bar.dart';
 import 'package:server_box/view/widget/nav_rail.dart';
 
 /// The bar's geometry.
@@ -59,6 +60,8 @@ class AppNavBar extends StatelessWidget {
     this.onSettingsTap,
     this.onSettingsLongPress,
     this.darkOverlay = false,
+    this.visible = true,
+    this.nativeSymbols,
   });
 
   final List<NavRailItem> items;
@@ -83,6 +86,14 @@ class AppNavBar extends StatelessWidget {
   /// Renders the floating Liquid Glass pill in dark obsidian glass, used when
   /// hovering over dark terminal views in light theme.
   final bool darkOverlay;
+
+  /// Whether the bar is currently visible (used by native iOS 26 UITabBar to
+  /// animate hide/show inside CoreAnimation without Flutter transform ghosts).
+  final bool visible;
+
+  /// Optional SF Symbol `(default, selected)` pairs aligned 1:1 with the slots
+  /// rendered in Liquid Glass mode.
+  final List<(String, String)>? nativeSymbols;
 
   /// As tall as the selected tab's pill and name need, and never shorter than
   /// [NavBarMetrics.height].
@@ -174,10 +185,26 @@ class AppNavBar extends StatelessWidget {
     );
   }
 
-  Widget _buildLiquidGlassBar(BuildContext context) {
-    if (MediaQuery.viewInsetsOf(context).bottom > 40) {
-      return const SizedBox.shrink();
+  (String, String) _resolveSlotSymbol(int index, _LiquidGlassSlot slot) {
+    final provided = nativeSymbols;
+    if (provided != null && index >= 0 && index < provided.length) {
+      return provided[index];
     }
+    final icon = slot.item.icon;
+    if (icon is LiquidGlassTabIcon) {
+      return switch (icon.kind) {
+        LiquidGlassTabIconKind.hosts => ('server.rack', 'server.rack'),
+        LiquidGlassTabIconKind.terminal => ('terminal', 'terminal.fill'),
+        LiquidGlassTabIconKind.files => ('folder', 'folder.fill'),
+        LiquidGlassTabIconKind.settings => ('gearshape', 'gearshape.fill'),
+      };
+    }
+    return ('circle', 'circle.fill');
+  }
+
+  Widget _buildLiquidGlassBar(BuildContext context) {
+    LiquidGlassNativeTabBar.ensureProbed();
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 40;
 
     final p = LiquidGlassTheme.paletteOf(context, forceDark: darkOverlay);
     final slots = <_LiquidGlassSlot>[
@@ -213,76 +240,116 @@ class AppNavBar extends StatelessWidget {
     ];
 
     final activeIndex = slots.indexWhere((slot) => slot.selected);
-    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-    final barHeight = textScale > 1.25
-        ? LiquidGlassTheme.dockHeight + (textScale - 1.25) * 18
-        : LiquidGlassTheme.dockHeight;
 
-    return SafeArea(
-      top: false,
-      maintainBottomViewPadding: true,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          LiquidGlassTheme.dockHorizontalMargin,
-          4,
-          LiquidGlassTheme.dockHorizontalMargin,
-          LiquidGlassTheme.dockBottomGap,
-        ),
-        child: Center(
-          heightFactor: 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: LiquidGlassSurface(
-              height: barHeight,
-              borderRadius: BorderRadius.circular(barHeight / 2),
-              blurSigma: 28,
-              forceDark: darkOverlay,
-              padding: const EdgeInsets.all(4.5),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final count = slots.length;
-                  final slotWidth =
-                      count > 0 ? constraints.maxWidth / count : 0.0;
-                  return Stack(
-                    children: [
-                      if (activeIndex >= 0 && count > 0)
-                        AnimatedPositioned(
-                          duration: context.motion(
-                            const Duration(milliseconds: 280),
-                          ),
-                          curve: Curves.easeOutCubic,
-                          left: activeIndex * slotWidth,
-                          top: 0,
-                          bottom: 0,
-                          width: slotWidth,
-                          child: IgnorePointer(
-                            child: LiquidGlassLensDecoration(
-                              borderRadius: BorderRadius.circular(
-                                (barHeight - 9) / 2,
-                              ),
-                              palette: p,
-                            ),
-                          ),
-                        ),
-                      Row(
-                        children: [
-                          for (final slot in slots)
-                            Expanded(
-                              child: _LiquidGlassNavTile(
-                                slot: slot,
-                                palette: p,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
+    return ValueListenableBuilder<bool>(
+      valueListenable: LiquidGlassNativeTabBar.supported,
+      builder: (context, nativeSupported, _) {
+        if (nativeSupported && slots.isNotEmpty) {
+          return NativeLiquidGlassTabBar(
+            items: [
+              for (var i = 0; i < slots.length; i++)
+                () {
+                  final (sym, selSym) = _resolveSlotSymbol(i, slots[i]);
+                  return NativeTabBarItem(
+                    title: slots[i].item.label,
+                    symbol: sym,
+                    selectedSymbol: selSym,
                   );
-                },
+                }(),
+            ],
+            selectedIndex: activeIndex,
+            isDark: p.isDark,
+            accentColor: p.accent,
+            visible: visible && !keyboardOpen,
+            onSelect: (index) {
+              if (index >= 0 && index < slots.length) {
+                slots[index].onTap();
+              }
+            },
+            onLongPress: (index) {
+              if (index >= 0 && index < slots.length) {
+                slots[index].onLongPress?.call();
+              }
+            },
+          );
+        }
+
+        if (keyboardOpen) {
+          return const SizedBox.shrink();
+        }
+
+        final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+        final barHeight = textScale > 1.25
+            ? LiquidGlassTheme.dockHeight + (textScale - 1.25) * 18
+            : LiquidGlassTheme.dockHeight;
+
+        return SafeArea(
+          top: false,
+          maintainBottomViewPadding: true,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              LiquidGlassTheme.dockHorizontalMargin,
+              4,
+              LiquidGlassTheme.dockHorizontalMargin,
+              LiquidGlassTheme.dockBottomGap,
+            ),
+            child: Center(
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 460),
+                child: LiquidGlassSurface(
+                  height: barHeight,
+                  borderRadius: BorderRadius.circular(barHeight / 2),
+                  blurSigma: 28,
+                  forceDark: darkOverlay,
+                  padding: const EdgeInsets.all(4.5),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final count = slots.length;
+                      final slotWidth =
+                          count > 0 ? constraints.maxWidth / count : 0.0;
+                      return Stack(
+                        children: [
+                          if (activeIndex >= 0 && count > 0)
+                            AnimatedPositioned(
+                              duration: context.motion(
+                                const Duration(milliseconds: 280),
+                              ),
+                              curve: Curves.easeOutCubic,
+                              left: activeIndex * slotWidth,
+                              top: 0,
+                              bottom: 0,
+                              width: slotWidth,
+                              child: IgnorePointer(
+                                child: LiquidGlassLensDecoration(
+                                  borderRadius: BorderRadius.circular(
+                                    (barHeight - 9) / 2,
+                                  ),
+                                  palette: p,
+                                ),
+                              ),
+                            ),
+                          Row(
+                            children: [
+                              for (final slot in slots)
+                                Expanded(
+                                  child: _LiquidGlassNavTile(
+                                    slot: slot,
+                                    palette: p,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

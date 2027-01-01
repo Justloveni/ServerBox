@@ -24,6 +24,7 @@
 		4A2DCD802E4B127100CF68B7 /* CrashDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A2DCD812E4B127100CF68B7 /* CrashDiagnostics.swift */; };
 		4A2DCDB02E4B127100CF68B7 /* IncomingShare.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A2DCDB12E4B127100CF68B7 /* IncomingShare.swift */; };
 		4A2DCDB22E4B127100CF68B7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A2DCDB32E4B127100CF68B7 /* SceneDelegate.swift */; };
+		4A2DCDB42E4B127100CF68B7 /* LiquidGlassTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A2DCDB52E4B127100CF68B7 /* LiquidGlassTabBar.swift */; };
 		54086ACA13A4A963E49B1558 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 037D3334A924384792298479 /* PrivacyInfo.xcprivacy */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		7538AEC32BB83FAB002AB82A /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 7538AEC22BB83FAB002AB82A /* PrivacyInfo.xcprivacy */; };
@@ -162,6 +163,7 @@
 		4A2DCD812E4B127100CF68B7 /* CrashDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashDiagnostics.swift; sourceTree = "<group>"; };
 		4A2DCDB12E4B127100CF68B7 /* IncomingShare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IncomingShare.swift; sourceTree = "<group>"; };
 		4A2DCDB32E4B127100CF68B7 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		4A2DCDB52E4B127100CF68B7 /* LiquidGlassTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiquidGlassTabBar.swift; sourceTree = "<group>"; };
 		4CAD9510794444CE7396D3F1 /* Enumerators.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Enumerators.swift; sourceTree = "<group>"; };
 		4DD47A069F0D317CF417390B /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		4F5383ACA4B9685248AB65ED /* LinuxFiles.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LinuxFiles.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -353,6 +355,7 @@
 				4A2DCD812E4B127100CF68B7 /* CrashDiagnostics.swift */,
 				4A2DCDB32E4B127100CF68B7 /* SceneDelegate.swift */,
 				4A2DCDB12E4B127100CF68B7 /* IncomingShare.swift */,
+				4A2DCDB52E4B127100CF68B7 /* LiquidGlassTabBar.swift */,
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				E3AE8AE92AB601DB000A6459 /* Utils.swift */,
 				FA7C40000000000000000091 /* WidgetStore.swift */,
@@ -712,6 +715,7 @@
 				4A2DCD802E4B127100CF68B7 /* CrashDiagnostics.swift in Sources */,
 				4A2DCDB22E4B127100CF68B7 /* SceneDelegate.swift in Sources */,
 				4A2DCDB02E4B127100CF68B7 /* IncomingShare.swift in Sources */,
+				4A2DCDB42E4B127100CF68B7 /* LiquidGlassTabBar.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -436,9 +436,9 @@ class LiquidGlassCapsule extends StatelessWidget {
             ? null
             : const [
                 BoxShadow(
-                  color: Color(0x0A000000),
-                  blurRadius: 6,
-                  offset: Offset(0, 1.5),
+                  color: Color(0x07000000),
+                  blurRadius: 10,
+                  offset: Offset(0, 2),
                 ),
               ],
       ),
