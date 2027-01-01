@@ -632,15 +632,6 @@ extension _Bar on _ServerPageState {
       title: l10n.hostsTab,
       rows: (ctx) => [
         ListTile(
-          leading: const Icon(Icons.monitor_heart_outlined),
-          title: Text(l10n.monitorTab),
-          subtitle: Text(l10n.monitorOverview),
-          onTap: () {
-            Navigator.of(ctx).pop();
-            _openMonitorOverview();
-          },
-        ),
-        ListTile(
           leading: Icon(density.icon),
           title: Text(density.label),
           onTap: () {
