@@ -174,26 +174,26 @@ class _NativeLiquidGlassTabBarState extends State<NativeLiquidGlassTabBar> {
         ? 76.0 + (textScale - 1.25) * 14.0
         : 76.0;
 
-    return SafeArea(
-      top: false,
-      maintainBottomViewPadding: true,
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 4),
-        child: Center(
-          heightFactor: 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: SizedBox(
-              width: double.infinity,
-              height: barHeight,
-              child: UiKitView(
-                viewType: LiquidGlassNativeTabBar.viewType,
-                layoutDirection: Directionality.of(context),
-                creationParams: _payload(),
-                creationParamsCodec: const StandardMessageCodec(),
-                onPlatformViewCreated: _onPlatformViewCreated,
-              ),
-            ),
+    // The native UITabBar already participates in UIKit's bottom safe-area
+    // layout. Do not wrap it in Flutter SafeArea as well: that moves the whole
+    // platform view above the home-indicator inset and UIKit then reserves the
+    // same inset a second time, making the dock float conspicuously too high.
+    // Give the native view the full bottom region and let UIKit place its
+    // Liquid Glass platter relative to the home indicator.
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+    return Center(
+      heightFactor: 1,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: SizedBox(
+          width: double.infinity,
+          height: barHeight + bottomInset,
+          child: UiKitView(
+            viewType: LiquidGlassNativeTabBar.viewType,
+            layoutDirection: Directionality.of(context),
+            creationParams: _payload(),
+            creationParamsCodec: const StandardMessageCodec(),
+            onPlatformViewCreated: _onPlatformViewCreated,
           ),
         ),
       ),
