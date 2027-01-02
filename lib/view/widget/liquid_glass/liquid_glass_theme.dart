@@ -93,45 +93,44 @@ final class LiquidGlassPalette {
 
   static const light = LiquidGlassPalette(
     isDark: false,
-    canvasSolid: Color(0xFFF2F2F7),
-    canvasTop: Color(0xFFF2F2F7),
-    canvasMid: Color(0xFFF2F2F7),
-    canvasBottom: Color(0xFFF2F2F7),
-    // A restrained atmospheric wash keeps the grouped iOS canvas from
-    // reading as a flat grey sheet, while remaining quiet behind content.
-    orbA: Color(0x16007AFF),
-    orbB: Color(0x0D8E7CFF),
-    orbC: Color(0x0A30B0C7),
+    canvasSolid: Color(0xFFFAFAFA),
+    canvasTop: Color(0xFFFAFAFA),
+    canvasMid: Color(0xFFFAFAFA),
+    canvasBottom: Color(0xFFFAFAFA),
+    // Pure gallery paper canvas with zero colored ambient wash (Swiss Monochrome).
+    orbA: Color(0x00000000),
+    orbB: Color(0x00000000),
+    orbC: Color(0x00000000),
     cardTop: Color(0xFFFFFFFF),
     cardBottom: Color(0xFFFFFFFF),
-    cardBorder: Color(0x0D000000),
-    cardSpecular: Color(0x0F000000),
+    cardBorder: Color(0xFFE4E4E7),
+    cardSpecular: Color(0xFFE4E4E7),
     dockTop: Color(0x50FFFFFF),
     dockBottom: Color(0x38F2F4F8),
     dockBorder: Color(0x24000000),
     dockSpecular: Color(0xFFFFFFFF),
     dockBottomRim: Color(0x14000000),
     dockShadow: Color(0x180F172A),
-    lensTop: Color(0x18007AFF),
-    lensBottom: Color(0x0E007AFF),
+    lensTop: Color(0x1409090B),
+    lensBottom: Color(0x0A09090B),
     lensSpecular: Color(0xE6FFFFFF),
-    ctrlTop: Color(0xE0FFFFFF),
-    ctrlBottom: Color(0xD4F8F8FA),
-    ctrlBorder: Color(0x10000000),
-    fieldBg: Color(0xFFFFFFFF),
-    sheetBg: Color(0xF8F2F2F7),
-    hairline: Color(0x1F3C3C43),
+    ctrlTop: Color(0xFFFFFFFF),
+    ctrlBottom: Color(0xFFFFFFFF),
+    ctrlBorder: Color(0xFFE4E4E7),
+    fieldBg: Color(0xFFF1F2F4),
+    sheetBg: Color(0xF8FAFAFA),
+    hairline: Color(0xFFE4E4E7),
     blue: Color(0xFF007AFF),
-    green: Color(0xFF34C759),
+    green: Color(0xFF22C55E),
     orange: Color(0xFFFF8524),
     indigo: Color(0xFF5856D6),
     teal: Color(0xFF30B0C7),
     purple: Color(0xFFAF52DE),
     red: Color(0xFFFF3B30),
     gray: Color(0xFF8E8E93),
-    label: Color(0xFF000000),
-    secondaryLabel: Color(0xFF6C6C70),
-    tertiaryLabel: Color(0xFFC7C7CC),
+    label: Color(0xFF09090B),
+    secondaryLabel: Color(0xFF71717A),
+    tertiaryLabel: Color(0xFFA1A1AA),
     dockInactiveIcon: Color(0xDE1C1C1E),
     dockInactiveLabel: Color(0xCC1C1C1E),
   );
@@ -142,15 +141,14 @@ final class LiquidGlassPalette {
     canvasTop: Color(0xFF000000),
     canvasMid: Color(0xFF000000),
     canvasBottom: Color(0xFF000000),
-    // Near-black remains the terminal canvas; these low-opacity glows only
-    // add depth to the surrounding app surfaces and never tint SSH output.
-    orbA: Color(0x120A84FF),
-    orbB: Color(0x0A5E5CE6),
-    orbC: Color(0x0830B0C7),
+    // Pure OLED black with zero colored ambient wash (Swiss Monochrome).
+    orbA: Color(0x00000000),
+    orbB: Color(0x00000000),
+    orbC: Color(0x00000000),
     cardTop: Color(0xFF141418),
     cardBottom: Color(0xFF141418),
-    cardBorder: Color(0x14FFFFFF),
-    cardSpecular: Color(0x14FFFFFF),
+    cardBorder: Color(0xFF27272A),
+    cardSpecular: Color(0xFF27272A),
     dockTop: Color(0x6426262C),
     dockBottom: Color(0x68141418),
     dockBorder: Color(0x28FFFFFF),
@@ -160,12 +158,12 @@ final class LiquidGlassPalette {
     lensTop: Color(0x14FFFFFF),
     lensBottom: Color(0x08FFFFFF),
     lensSpecular: Color(0x22FFFFFF),
-    ctrlTop: Color(0xD61C1D22),
-    ctrlBottom: Color(0xCC18191E),
-    ctrlBorder: Color(0x18FFFFFF),
-    fieldBg: Color(0xFF141418),
+    ctrlTop: Color(0xFF18181B),
+    ctrlBottom: Color(0xFF18181B),
+    ctrlBorder: Color(0xFF27272A),
+    fieldBg: Color(0xFF18181B),
     sheetBg: Color(0xF8141418),
-    hairline: Color(0x16FFFFFF),
+    hairline: Color(0xFF27272A),
     blue: Color(0xFF0A84FF),
     green: Color(0xFF30D158),
     orange: Color(0xFFFF8524),
@@ -174,9 +172,9 @@ final class LiquidGlassPalette {
     purple: Color(0xFFBF5AF2),
     red: Color(0xFFFF453A),
     gray: Color(0xFF8E8E93),
-    label: Color(0xFFFFFFFF),
-    secondaryLabel: Color(0xFF8E919A),
-    tertiaryLabel: Color(0xFF555861),
+    label: Color(0xFFFAFAFA),
+    secondaryLabel: Color(0xFFA1A1AA),
+    tertiaryLabel: Color(0xFF52525B),
     dockInactiveIcon: Color(0xF0FFFFFF),
     dockInactiveLabel: Color(0xE0FFFFFF),
   );
@@ -285,11 +283,11 @@ abstract final class LiquidGlassTheme {
   static const double dockHorizontalMargin = 16.0;
   static const double dockBottomGap = 8.0;
 
-  /// Enlarged Apple-native iOS 26 icon, title & control metrics.
+  /// Enlarged Swiss Editorial iOS 26 icon, title & control metrics.
   static const double iconBadgeSize = 38.0;
   static const double iconBadgeGlyphSize = 20.5;
   static const double topControlSize = 40.0;
-  static const double largeTitleSize = 34.0;
+  static const double largeTitleSize = 36.0;
   static const double rowTitleSize = 17.0;
 
   /// Extra bottom scroll clearance reserved below content so scrollable pages

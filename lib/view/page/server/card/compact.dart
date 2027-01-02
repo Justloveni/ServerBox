@@ -25,7 +25,6 @@ import 'package:server_box/view/page/server/card/style.dart';
 import 'package:server_box/view/page/server/card/title.dart';
 import 'package:server_box/view/page/server/state_ui.dart';
 import 'package:server_box/view/widget/dist_icon.dart';
-import 'package:server_box/view/widget/liquid_glass/liquid_glass_surface.dart';
 import 'package:server_box/view/widget/liquid_glass/liquid_glass_theme.dart';
 import 'package:server_box/view/widget/status/sizes.dart';
 import 'package:server_box/view/widget/status/status_shell.dart';
@@ -457,16 +456,6 @@ class ServerCardLine extends StatelessWidget {
           ServerCapabilities.ofSpi(srv.spi, granted: srv.agentAccess).shell;
       final showMeters = !minimal && focus != null;
 
-      final badgeTop = online
-          ? const Color(0xFF3898FF)
-          : srv.conn == ServerConn.failed
-          ? const Color(0xFF94A3B8)
-          : p.secondaryLabel;
-      final badgeBottom = online
-          ? const Color(0xFF0066FF)
-          : srv.conn == ServerConn.failed
-          ? const Color(0xFF64748B)
-          : null;
       final disk = _metricOf(readings, ServerMetricKind.disk);
 
       return Column(
@@ -474,160 +463,150 @@ class ServerCardLine extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (!rowPosition.isFirst)
-            Padding(
-              padding: const EdgeInsets.only(left: 78),
-              child: Divider(
-                height: 0.5,
-                thickness: 0.5,
-                color: p.hairline,
-              ),
+            Divider(
+              height: 1.0,
+              thickness: 1.0,
+              color: p.hairline,
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 16, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    if (selected case final sel?)
-                      ServerCardCheck(selected: sel),
-                    LiquidGlassIconBadge(
-                      icon: BoxIcons.bx_server,
-                      color: badgeTop,
-                      bottomColor: badgeBottom,
-                      size: 48,
-                      iconSize: 24,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                if (selected case final sel?) ...[
+                  ServerCardCheck(selected: sel),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: ServerNameHero(
-                                  id: srv.spi.id,
-                                  enabled: heroName,
-                                  child: Text(
-                                    srv.spi.name,
-                                    style: TextStyle(
-                                      fontSize: 18.5,
-                                      height: 1.2,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: -0.3,
-                                      color: p.label,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
+                          Flexible(
+                            child: ServerNameHero(
+                              id: srv.spi.id,
+                              enabled: heroName,
+                              child: Text(
+                                srv.spi.name,
+                                style: TextStyle(
+                                  fontSize: 22,
+                                  height: 1.15,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.5,
+                                  color: p.label,
                                 ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              const SizedBox(width: 8),
-                              Container(
-                                width: 9,
-                                height: 9,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: dotColor,
-                                  boxShadow: online
-                                      ? [
-                                          BoxShadow(
-                                            color: dotColor.withValues(
-                                              alpha: 0.55,
-                                            ),
-                                            blurRadius: 6,
-                                            spreadRadius: 0.5,
-                                          ),
-                                        ]
-                                      : null,
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (subtitle.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              subtitle,
-                              style: TextStyle(
-                                fontSize: 13,
-                                height: 1.15,
-                                fontFamily: 'monospace',
-                                color: srv.conn == ServerConn.failed
-                                    ? wordColor
-                                    : p.secondaryLabel,
-                                fontFeatures: kTabularFigures,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
-                          ],
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            width: 8.5,
+                            height: 8.5,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: dotColor,
+                            ),
+                          ),
                         ],
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    if (showQuickSsh)
-                      _LiquidGlassQuickSshButton(spi: srv.spi)
-                    else if (srv.conn.busy)
-                      const SizedBox(width: ServerCardSizes.action)
-                    else
-                      ServerCardConnAction(
-                        srv: srv,
-                        selected: selected,
-                        bmcPower: bmcPower,
-                        bmcPowering: bmcPowering,
-                        onBmcPowerOn: onBmcPowerOn,
-                      ),
-                  ],
-                ),
-                if (showMeters) ...[
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _liquidGlassMetricTile(
-                          palette: p,
-                          label: 'CPU',
-                          value: (cpu ?? focus).value,
-                          over: (cpu ?? focus).over,
-                          stale: stale != null,
+                      if (subtitle.isNotEmpty) ...[
+                        const SizedBox(height: 5),
+                        Text(
+                          subtitle,
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 1.15,
+                            fontFamily: 'monospace',
+                            color: srv.conn == ServerConn.failed
+                                ? wordColor
+                                : p.secondaryLabel,
+                            fontFeatures: kTabularFigures,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _liquidGlassMetricTile(
-                          palette: p,
-                          label: shortMetricName(libL10n.memory),
-                          value: mem?.value ?? '—',
-                          over: mem?.over ?? false,
-                          stale: stale != null,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _liquidGlassMetricTile(
-                          palette: p,
-                          label: shortMetricName(libL10n.disk),
-                          value: disk?.value ?? '—',
-                          over: disk?.over ?? false,
-                          stale: stale != null,
-                        ),
-                      ),
+                      ],
                     ],
                   ),
-                ] else if (focus == null &&
-                    (srv.conn.busy || srv.conn == ServerConn.failed)) ...[
-                  const SizedBox(height: 6),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 62),
-                    child: _lineMiddle(),
+                ),
+                const SizedBox(width: 12),
+                if (showQuickSsh)
+                  _LiquidGlassQuickSshButton(spi: srv.spi)
+                else if (srv.conn.busy)
+                  const SizedBox(width: ServerCardSizes.action)
+                else
+                  ServerCardConnAction(
+                    srv: srv,
+                    selected: selected,
+                    bmcPower: bmcPower,
+                    bmcPowering: bmcPowering,
+                    onBmcPowerOn: onBmcPowerOn,
                   ),
-                ],
               ],
             ),
           ),
+          if (showMeters)
+            Container(
+              decoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: p.hairline, width: 1.0),
+                ),
+              ),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: _swissMetricCell(
+                        palette: p,
+                        label: 'CPU',
+                        value: (cpu ?? focus).value,
+                        over: (cpu ?? focus).over,
+                        stale: stale != null,
+                      ),
+                    ),
+                    VerticalDivider(
+                      width: 1.0,
+                      thickness: 1.0,
+                      color: p.hairline,
+                    ),
+                    Expanded(
+                      child: _swissMetricCell(
+                        palette: p,
+                        label: shortMetricName(libL10n.memory).toUpperCase(),
+                        value: mem?.value ?? '—',
+                        over: mem?.over ?? false,
+                        stale: stale != null,
+                      ),
+                    ),
+                    VerticalDivider(
+                      width: 1.0,
+                      thickness: 1.0,
+                      color: p.hairline,
+                    ),
+                    Expanded(
+                      child: _swissMetricCell(
+                        palette: p,
+                        label: shortMetricName(libL10n.disk).toUpperCase(),
+                        value: disk?.value ?? '—',
+                        over: disk?.over ?? false,
+                        stale: stale != null,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else if (focus == null &&
+              (srv.conn.busy || srv.conn == ServerConn.failed))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
+              child: _lineMiddle(),
+            ),
         ],
       );
     }
@@ -641,22 +620,15 @@ class ServerCardLine extends StatelessWidget {
     );
   }
 
-  Widget _liquidGlassMetricTile({
+  Widget _swissMetricCell({
     required LiquidGlassPalette palette,
     required String label,
     required String value,
     required bool over,
     required bool stale,
   }) {
-    final bg = palette.isDark
-        ? const Color(0xFF1E1F26)
-        : const Color(0xFFF4F6FA);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(12),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 13, 12, 15),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -666,21 +638,23 @@ class ServerCardLine extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: 11,
               height: 1.1,
-              fontWeight: FontWeight.w600,
-              color: palette.secondaryLabel,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.8,
+              color: palette.tertiaryLabel,
             ),
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 5),
           Text(
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 15,
-              height: 1.15,
+              fontSize: 20,
+              height: 1.1,
               fontWeight: FontWeight.w800,
+              letterSpacing: -0.4,
               color: stale
                   ? palette.tertiaryLabel
                   : over
@@ -1062,6 +1036,8 @@ class _LiquidGlassQuickSshButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = LiquidGlassTheme.paletteOf(context);
+    final fg = p.isDark ? Colors.black : Colors.white;
     return Tooltip(
       message: libL10n.terminal,
       child: Semantics(
@@ -1075,12 +1051,28 @@ class _LiquidGlassQuickSshButton extends ConsumerWidget {
             ref.read(terminalRequestsProvider.notifier).add(spi);
             ref.read(homeTabRequestProvider.notifier).go(AppTab.ssh);
           },
-          child: const LiquidGlassIconBadge(
-            icon: Icons.terminal_rounded,
-            color: Color(0xFF34D399),
-            bottomColor: Color(0xFF10B981),
-            size: 42,
-            iconSize: 21,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              color: p.label,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  libL10n.terminal,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.1,
+                    fontWeight: FontWeight.w700,
+                    color: fg,
+                  ),
+                ),
+                const SizedBox(width: 3),
+                Icon(Icons.north_east_rounded, size: 14, color: fg),
+              ],
+            ),
           ),
         ),
       ),

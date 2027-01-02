@@ -220,9 +220,9 @@ final class SettingsList extends StatelessWidget {
               libL10n.setting,
               style: TextStyle(
                 fontSize: LiquidGlassTheme.largeTitleSize,
-                height: 1.12,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.7,
+                height: 1.08,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -1.0,
                 color: p.label,
               ),
             ),
@@ -613,7 +613,7 @@ final class _QuickSegmentedBar<T> extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(13),
-                    color: optVal == value ? p.accent : Colors.transparent,
+                    color: optVal == value ? p.label : Colors.transparent,
                   ),
                   child: Text(
                     label,
@@ -622,8 +622,10 @@ final class _QuickSegmentedBar<T> extends StatelessWidget {
                       fontSize: 13.5,
                       height: 1.1,
                       fontWeight:
-                          optVal == value ? FontWeight.w600 : FontWeight.w500,
-                      color: optVal == value ? p.onAccent : p.secondaryLabel,
+                          optVal == value ? FontWeight.w700 : FontWeight.w500,
+                      color: optVal == value
+                          ? (p.isDark ? Colors.black : Colors.white)
+                          : p.secondaryLabel,
                     ),
                   ),
                 ),

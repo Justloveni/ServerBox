@@ -307,14 +307,14 @@ void main() {
     expect(find.textContaining('123 days'), findsNothing);
     expect(find.text('28%'), findsOneWidget);
     expect(find.text('54%'), findsOneWidget);
-    expect(find.byIcon(Icons.terminal_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.north_east_rounded), findsOneWidget);
 
     Stores.setting.iosMinimalHostList.put(true);
     await tester.pumpAndSettle();
     expect(find.text('28%'), findsNothing);
     expect(find.text('54%'), findsNothing);
 
-    await tester.tap(find.byIcon(Icons.terminal_rounded));
+    await tester.tap(find.byIcon(Icons.north_east_rounded));
     await tester.pump();
     expect(container.read(homeTabRequestProvider), AppTab.ssh);
     expect(container.read(terminalRequestsProvider), hasLength(1));
@@ -552,7 +552,7 @@ void main() {
     expect(LiquidGlassPalette.dark.cardTop, const Color(0xFF141418));
     expect(appliedDark.scaffoldBackgroundColor, const Color(0xFF000000));
     expect(appliedDark.cardTheme.color, const Color(0xFF141418));
-    expect(appliedLight.scaffoldBackgroundColor, const Color(0xFFF2F2F7));
+    expect(appliedLight.scaffoldBackgroundColor, const Color(0xFFFAFAFA));
     expect(appliedLight.cardTheme.color, const Color(0xFFFFFFFF));
     // Transparent AppBar must explicitly declare status-bar brightness so iOS
     // Light screens never inherit white status-bar text from 0x00000000.

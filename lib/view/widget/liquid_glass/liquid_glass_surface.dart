@@ -288,9 +288,8 @@ class _AmbientOrbPainter extends CustomPainter {
       oldDelegate.orbC != orbC;
 }
 
-/// Apple iOS 26 native-style squircle icon badge (Icon Scheme 1): vibrant
-/// top-to-bottom system gradient tile with subtle top specular rim, soft
-/// colored elevation shadow, and crisp pure-white filled vector glyph.
+/// Swiss Editorial Monochrome icon tile: clean matte neutral squircle with
+/// crisp 1px hairline border and high-contrast obsidian/white vector glyph.
 class LiquidGlassIconBadge extends StatelessWidget {
   const LiquidGlassIconBadge({
     super.key,
@@ -316,12 +315,9 @@ class LiquidGlassIconBadge extends StatelessWidget {
         (size *
             (LiquidGlassTheme.iconBadgeGlyphSize /
                 LiquidGlassTheme.iconBadgeSize));
-    final top = Color.lerp(color, Colors.white, p.isDark ? 0.10 : 0.14)!;
-    final bottom =
-        bottomColor ?? Color.lerp(color, Colors.black, p.isDark ? 0.22 : 0.16)!;
-    final glyphColor = color.computeLuminance() > 0.72
-        ? Colors.black.withValues(alpha: 0.85)
-        : Colors.white;
+    final fill = p.isDark ? const Color(0xFF1C1C20) : const Color(0xFFF4F4F5);
+    final border = p.cardBorder;
+    final glyphColor = p.label;
 
     return Container(
       width: size,
@@ -329,31 +325,16 @@ class LiquidGlassIconBadge extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         borderRadius: radius,
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [top, bottom],
-        ),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: p.isDark ? 0.18 : 0.42),
-          width: 0.6,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: bottom.withValues(alpha: p.isDark ? 0.28 : 0.24),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-            spreadRadius: -1,
-          ),
-        ],
+        color: fill,
+        border: Border.all(color: border, width: 1.0),
       ),
       child: Icon(icon, size: effectiveIconSize, color: glyphColor),
     );
   }
 }
 
-/// Native iOS 26 24pt inset-grouped card container (`#1C1C1E` dark / `#FFFFFF`
-/// light) with razor-thin edge definition and clean concentric radius.
+/// Swiss Editorial 24pt card container (`#141418` dark / `#FFFFFF` light)
+/// with crisp 1px hairline border and ultra-subtle gallery elevation.
 class LiquidGlassCard extends StatelessWidget {
   const LiquidGlassCard({
     super.key,
@@ -384,14 +365,14 @@ class LiquidGlassCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: fillColor,
         borderRadius: borderRadius,
-        border: Border.all(color: p.cardBorder, width: 0.5),
+        border: Border.all(color: p.cardBorder, width: 1.0),
         boxShadow: p.isDark
             ? null
             : const [
                 BoxShadow(
-                  color: Color(0x0A000000),
-                  blurRadius: 6,
-                  offset: Offset(0, 1),
+                  color: Color(0x08000000),
+                  blurRadius: 8,
+                  offset: Offset(0, 2),
                 ),
               ],
       ),
@@ -555,11 +536,10 @@ class LiquidGlassSearchPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = LiquidGlassTheme.paletteOf(context);
     return Container(
-      height: 46,
+      height: 44,
       decoration: BoxDecoration(
         color: p.fieldBg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: p.cardBorder, width: 0.5),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [
@@ -686,6 +666,7 @@ class LiquidGlassPrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = LiquidGlassTheme.paletteOf(context);
+    final fg = p.isDark ? Colors.black : Colors.white;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -694,23 +675,23 @@ class LiquidGlassPrimaryButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 24),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
-          color: p.accent,
+          color: p.label,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 20, color: p.onAccent),
+              Icon(icon, size: 20, color: fg),
               const SizedBox(width: 7),
             ],
             Text(
               label,
               style: TextStyle(
                 fontSize: 16,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
                 letterSpacing: -0.2,
-                color: p.onAccent,
+                color: fg,
               ),
             ),
           ],
@@ -992,10 +973,10 @@ class LiquidGlassSectionHeader extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w500,
-                letterSpacing: -0.1,
-                color: p.secondaryLabel,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.7,
+                color: p.tertiaryLabel,
               ),
             ),
           ),

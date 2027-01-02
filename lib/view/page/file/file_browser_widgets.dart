@@ -1397,16 +1397,23 @@ final class _EmptyActionChip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final hairline = Hairline.color(context);
     final liquidGlass = LiquidGlassTheme.isActive(context);
+    final p = liquidGlass ? LiquidGlassTheme.paletteOf(context) : null;
     return Hover(
       builder: (hovered) => Material(
-        color: hovered
-            ? scheme.surfaceContainerHigh
-            : scheme.surfaceContainerLow,
+        color: liquidGlass
+            ? (hovered ? p!.fieldBg : p!.cardTop)
+            : (hovered
+                  ? scheme.surfaceContainerHigh
+                  : scheme.surfaceContainerLow),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(liquidGlass ? 14 : 10),
           side: BorderSide(
-            color: hovered ? scheme.primary.withValues(alpha: 0.45) : hairline,
-            width: Hairline.thickness,
+            color: liquidGlass
+                ? (hovered ? p!.label : p!.cardBorder)
+                : (hovered
+                      ? scheme.primary.withValues(alpha: 0.45)
+                      : hairline),
+            width: liquidGlass ? 1.0 : Hairline.thickness,
           ),
         ),
         clipBehavior: Clip.antiAlias,
@@ -1424,7 +1431,9 @@ final class _EmptyActionChip extends StatelessWidget {
                   Icon(
                     icon,
                     size: liquidGlass ? 18 : 15,
-                    color: hovered ? scheme.primary : scheme.onSurfaceVariant,
+                    color: liquidGlass
+                        ? p!.label
+                        : (hovered ? scheme.primary : scheme.onSurfaceVariant),
                   ),
                   SizedBox(width: liquidGlass ? 7 : 6),
                 ],
@@ -1432,8 +1441,12 @@ final class _EmptyActionChip extends StatelessWidget {
                   action.text,
                   style: TextStyle(
                     fontSize: liquidGlass ? 14.5 : 12.5,
-                    fontWeight: liquidGlass ? FontWeight.w600 : FontWeight.w500,
-                    color: hovered ? scheme.onSurface : scheme.onSurfaceVariant,
+                    fontWeight: liquidGlass ? FontWeight.w700 : FontWeight.w500,
+                    color: liquidGlass
+                        ? p!.label
+                        : (hovered
+                              ? scheme.onSurface
+                              : scheme.onSurfaceVariant),
                   ),
                 ),
               ],
