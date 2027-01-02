@@ -278,19 +278,19 @@ abstract final class LiquidGlassTheme {
   /// Upstream `fl_lib` stock `primaryColor` default (`0xFF8872DF`).
   static const int defaultFlLibColorSeed = 4287106639;
 
-  static const double cardRadius = 22.0;
-  static const double formCardRadius = 16.0;
+  static const double cardRadius = 24.0;
+  static const double formCardRadius = 18.0;
   static const double dockHeight = 62.0;
   static const double dockRadius = 31.0;
   static const double dockHorizontalMargin = 16.0;
   static const double dockBottomGap = 8.0;
 
-  /// Harmonious flat matte icon & control metrics matching native iOS 26.
-  static const double iconBadgeSize = 36.0;
-  static const double iconBadgeGlyphSize = 19.0;
-  static const double topControlSize = 38.0;
-  static const double largeTitleSize = 32.0;
-  static const double rowTitleSize = 16.0;
+  /// Enlarged Apple-native iOS 26 icon, title & control metrics.
+  static const double iconBadgeSize = 38.0;
+  static const double iconBadgeGlyphSize = 20.5;
+  static const double topControlSize = 40.0;
+  static const double largeTitleSize = 34.0;
+  static const double rowTitleSize = 17.0;
 
   /// Extra bottom scroll clearance reserved below content so scrollable pages
   /// flow cleanly behind the floating smoked-crystal tab pill.
@@ -301,7 +301,11 @@ abstract final class LiquidGlassTheme {
   // experiment. Keep it enabled on iOS so an older persisted false value
   // cannot silently leave the redesigned build looking like the legacy app.
   // Other platforms retain their existing appearance.
-  static bool get settingEnabled => isIOS;
+  static bool get settingEnabled =>
+      isIOS ||
+      (getIt.isRegistered<SettingStore>()
+          ? Stores.setting.iosLiquidGlass.fetch()
+          : false);
 
   /// Whether the compact host list hides mini CPU/memory bars for minimal rows.
   static bool get minimalHostList => getIt.isRegistered<SettingStore>()

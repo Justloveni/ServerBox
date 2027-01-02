@@ -289,7 +289,7 @@ final class SettingsList extends StatelessWidget {
       }
       out.add(
         LiquidGlassGroupedCard(
-          dividerIndent: 66,
+          dividerIndent: 68,
           children: [
             for (final node in sec.items)
               _buildLiquidGlassRow(context, node, p),
@@ -315,9 +315,9 @@ final class SettingsList extends StatelessWidget {
     return InkWell(
       onTap: () => onTap(node),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 54),
+        constraints: const BoxConstraints(minHeight: 60),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
           child: Row(
             children: [
               node.leading?.call(LiquidGlassTheme.iconBadgeSize) ??
@@ -335,7 +335,7 @@ final class SettingsList extends StatelessWidget {
                     node.titleWidget(
                       style: TextStyle(
                         fontSize: LiquidGlassTheme.rowTitleSize,
-                        fontWeight: FontWeight.w400,
+                        fontWeight: FontWeight.w500,
                         letterSpacing: -0.2,
                         color: p.label,
                       ),
@@ -354,7 +354,7 @@ final class SettingsList extends StatelessWidget {
               const SizedBox(width: 6),
               Icon(
                 Icons.chevron_right_rounded,
-                size: 21,
+                size: 22,
                 color: p.tertiaryLabel,
               ),
             ],
@@ -427,9 +427,10 @@ final class _AppearanceQuickCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Row(
                 children: [
-                  LiquidGlassIconBadge(
+                  const LiquidGlassIconBadge(
                     icon: Icons.dark_mode_rounded,
-                    color: p.accent,
+                    color: Color(0xFF6366F1),
+                    bottomColor: Color(0xFF4F46E5),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -439,7 +440,7 @@ final class _AppearanceQuickCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: LiquidGlassTheme.rowTitleSize,
-                        fontWeight: FontWeight.w400,
+                        fontWeight: FontWeight.w500,
                         letterSpacing: -0.2,
                         color: p.label,
                       ),
@@ -465,12 +466,13 @@ final class _AppearanceQuickCard extends StatelessWidget {
           listenable: Stores.setting.colorSeed.listenable(),
           builder: (_) {
             return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
               child: Row(
                 children: [
-                  LiquidGlassIconBadge(
+                  const LiquidGlassIconBadge(
                     icon: Icons.palette_rounded,
-                    color: p.accent,
+                    color: Color(0xFF3898FF),
+                    bottomColor: Color(0xFF0066FF),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -490,8 +492,8 @@ final class _AppearanceQuickCard extends StatelessWidget {
                                 onTap: () => _setAccent(preset.color),
                                 child: AnimatedContainer(
                                   duration: const Duration(milliseconds: 160),
-                                  width: 26,
-                                  height: 26,
+                                  width: 28,
+                                  height: 28,
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
@@ -500,13 +502,13 @@ final class _AppearanceQuickCard extends StatelessWidget {
                                       color: selected
                                           ? p.label
                                           : Colors.transparent,
-                                      width: selected ? 2.0 : 0,
+                                      width: selected ? 2.2 : 0,
                                     ),
                                   ),
                                   child: selected
                                       ? Icon(
                                           Icons.check_rounded,
-                                          size: 14,
+                                          size: 15,
                                           color:
                                               preset.color.computeLuminance() >
                                                   0.56
@@ -530,12 +532,13 @@ final class _AppearanceQuickCard extends StatelessWidget {
           listenable: Stores.setting.iosMinimalHostList.listenable(),
           builder: (minimal) {
             return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
               child: Row(
                 children: [
-                  LiquidGlassIconBadge(
+                  const LiquidGlassIconBadge(
                     icon: Icons.view_headline_rounded,
-                    color: p.secondaryLabel,
+                    color: Color(0xFF64748B),
+                    bottomColor: Color(0xFF475569),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -545,7 +548,7 @@ final class _AppearanceQuickCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: LiquidGlassTheme.rowTitleSize,
-                        fontWeight: FontWeight.w400,
+                        fontWeight: FontWeight.w500,
                         letterSpacing: -0.2,
                         color: p.label,
                       ),
@@ -589,9 +592,9 @@ final class _QuickSegmentedBar<T> extends StatelessWidget {
     return Opacity(
       opacity: disabled ? 0.45 : 1.0,
       child: Container(
-        padding: const EdgeInsets.all(2.5),
+        padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           color: p.iconTileFill,
           border: Border.all(color: p.iconTileBorder, width: 0.5),
         ),
@@ -605,18 +608,18 @@ final class _QuickSegmentedBar<T> extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 160),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
+                    horizontal: 11,
+                    vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(11.5),
+                    borderRadius: BorderRadius.circular(13),
                     color: optVal == value ? p.accent : Colors.transparent,
                   ),
                   child: Text(
                     label,
                     maxLines: 1,
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 13.5,
                       height: 1.1,
                       fontWeight:
                           optVal == value ? FontWeight.w600 : FontWeight.w500,

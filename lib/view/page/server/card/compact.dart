@@ -457,11 +457,17 @@ class ServerCardLine extends StatelessWidget {
           ServerCapabilities.ofSpi(srv.spi, granted: srv.agentAccess).shell;
       final showMeters = !minimal && focus != null;
 
-      final badgeColor = online
-          ? p.accent
+      final badgeTop = online
+          ? const Color(0xFF3898FF)
           : srv.conn == ServerConn.failed
-          ? p.gray
+          ? const Color(0xFF94A3B8)
           : p.secondaryLabel;
+      final badgeBottom = online
+          ? const Color(0xFF0066FF)
+          : srv.conn == ServerConn.failed
+          ? const Color(0xFF64748B)
+          : null;
+      final disk = _metricOf(readings, ServerMetricKind.disk);
 
       return Column(
         mainAxisSize: MainAxisSize.min,
@@ -469,7 +475,7 @@ class ServerCardLine extends StatelessWidget {
         children: [
           if (!rowPosition.isFirst)
             Padding(
-              padding: const EdgeInsets.only(left: 66),
+              padding: const EdgeInsets.only(left: 78),
               child: Divider(
                 height: 0.5,
                 thickness: 0.5,
@@ -477,7 +483,7 @@ class ServerCardLine extends StatelessWidget {
               ),
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 13, 14, 13),
+            padding: const EdgeInsets.fromLTRB(18, 16, 16, 16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -488,7 +494,10 @@ class ServerCardLine extends StatelessWidget {
                       ServerCardCheck(selected: sel),
                     LiquidGlassIconBadge(
                       icon: BoxIcons.bx_server,
-                      color: badgeColor,
+                      color: badgeTop,
+                      bottomColor: badgeBottom,
+                      size: 48,
+                      iconSize: 24,
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -505,10 +514,10 @@ class ServerCardLine extends StatelessWidget {
                                   child: Text(
                                     srv.spi.name,
                                     style: TextStyle(
-                                      fontSize: LiquidGlassTheme.rowTitleSize,
+                                      fontSize: 18.5,
                                       height: 1.2,
-                                      fontWeight: FontWeight.w600,
-                                      letterSpacing: -0.25,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -0.3,
                                       color: p.label,
                                     ),
                                     maxLines: 1,
@@ -516,10 +525,10 @@ class ServerCardLine extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 7),
+                              const SizedBox(width: 8),
                               Container(
-                                width: 8.5,
-                                height: 8.5,
+                                width: 9,
+                                height: 9,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   color: dotColor,
@@ -539,11 +548,11 @@ class ServerCardLine extends StatelessWidget {
                             ],
                           ),
                           if (subtitle.isNotEmpty) ...[
-                            const SizedBox(height: 3),
+                            const SizedBox(height: 4),
                             Text(
                               subtitle,
                               style: TextStyle(
-                                fontSize: 12.5,
+                                fontSize: 13,
                                 height: 1.15,
                                 fontFamily: 'monospace',
                                 color: srv.conn == ServerConn.failed
@@ -574,40 +583,45 @@ class ServerCardLine extends StatelessWidget {
                   ],
                 ),
                 if (showMeters) ...[
-                  const SizedBox(height: 10),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 48),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _liquidGlassMeter(
-                            context,
-                            palette: p,
-                            label: 'CPU',
-                            metric: cpu ?? focus,
-                            color: p.blue,
-                            stale: stale != null,
-                          ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _liquidGlassMetricTile(
+                          palette: p,
+                          label: 'CPU',
+                          value: (cpu ?? focus).value,
+                          over: (cpu ?? focus).over,
+                          stale: stale != null,
                         ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: _liquidGlassMeter(
-                            context,
-                            palette: p,
-                            label: shortMetricName(libL10n.memory),
-                            metric: mem,
-                            color: p.green,
-                            stale: stale != null,
-                          ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _liquidGlassMetricTile(
+                          palette: p,
+                          label: shortMetricName(libL10n.memory),
+                          value: mem?.value ?? '—',
+                          over: mem?.over ?? false,
+                          stale: stale != null,
                         ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _liquidGlassMetricTile(
+                          palette: p,
+                          label: shortMetricName(libL10n.disk),
+                          value: disk?.value ?? '—',
+                          over: disk?.over ?? false,
+                          stale: stale != null,
+                        ),
+                      ),
+                    ],
                   ),
                 ] else if (focus == null &&
                     (srv.conn.busy || srv.conn == ServerConn.failed)) ...[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   Padding(
-                    padding: const EdgeInsets.only(left: 48),
+                    padding: const EdgeInsets.only(left: 62),
                     child: _lineMiddle(),
                   ),
                 ],
@@ -627,61 +641,56 @@ class ServerCardLine extends StatelessWidget {
     );
   }
 
-  Widget _liquidGlassMeter(
-    BuildContext context, {
+  Widget _liquidGlassMetricTile({
     required LiquidGlassPalette palette,
     required String label,
-    required ServerMetric? metric,
-    required Color color,
+    required String value,
+    required bool over,
     required bool stale,
   }) {
-    final over = metric?.over ?? false;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 10.5,
-                height: 1,
-                fontWeight: FontWeight.w600,
-                color: palette.tertiaryLabel,
-              ),
-              maxLines: 1,
+    final bg = palette.isDark
+        ? const Color(0xFF1E1F26)
+        : const Color(0xFFF4F6FA);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11.5,
+              height: 1.1,
+              fontWeight: FontWeight.w600,
+              color: palette.secondaryLabel,
             ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Text(
-                metric?.value ?? '—',
-                textAlign: TextAlign.end,
-                style: TextStyle(
-                  fontSize: 11,
-                  height: 1,
-                  fontWeight: FontWeight.w600,
-                  color: over ? palette.orange : palette.secondaryLabel,
-                  fontFeatures: kTabularFigures,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 15,
+              height: 1.15,
+              fontWeight: FontWeight.w800,
+              color: stale
+                  ? palette.tertiaryLabel
+                  : over
+                  ? palette.orange
+                  : palette.label,
+              fontFeatures: kTabularFigures,
             ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        MiniProgressBar(
-          value: metric?.percent ?? 0,
-          height: 3.5,
-          color: over ? palette.orange : color,
-          backgroundColor: palette.isDark
-              ? Colors.white.withValues(alpha: 0.10)
-              : Colors.black.withValues(alpha: 0.06),
-          over: over,
-          stale: stale,
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -1053,7 +1062,6 @@ class _LiquidGlassQuickSshButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = LiquidGlassTheme.paletteOf(context);
     return Tooltip(
       message: libL10n.terminal,
       child: Semantics(
@@ -1067,16 +1075,12 @@ class _LiquidGlassQuickSshButton extends ConsumerWidget {
             ref.read(terminalRequestsProvider.notifier).add(spi);
             ref.read(homeTabRequestProvider.notifier).go(AppTab.ssh);
           },
-          child: Container(
-            width: 36,
-            height: 36,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: p.iconTileFill,
-              border: Border.all(color: p.iconTileBorder, width: 0.5),
-            ),
-            child: Icon(Icons.terminal_rounded, size: 19, color: p.accent),
+          child: const LiquidGlassIconBadge(
+            icon: Icons.terminal_rounded,
+            color: Color(0xFF34D399),
+            bottomColor: Color(0xFF10B981),
+            size: 42,
+            iconSize: 21,
           ),
         ),
       ),

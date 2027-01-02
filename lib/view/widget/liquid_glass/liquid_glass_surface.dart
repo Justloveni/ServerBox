@@ -288,8 +288,9 @@ class _AmbientOrbPainter extends CustomPainter {
       oldDelegate.orbC != orbC;
 }
 
-/// Clean flat matte squircle icon badge (default 36×36pt with 19pt flat
-/// vector glyph) without heavy glossy glass bezels or drop shadows.
+/// Apple iOS 26 native-style squircle icon badge (Icon Scheme 1): vibrant
+/// top-to-bottom system gradient tile with subtle top specular rim, soft
+/// colored elevation shadow, and crisp pure-white filled vector glyph.
 class LiquidGlassIconBadge extends StatelessWidget {
   const LiquidGlassIconBadge({
     super.key,
@@ -315,12 +316,12 @@ class LiquidGlassIconBadge extends StatelessWidget {
         (size *
             (LiquidGlassTheme.iconBadgeGlyphSize /
                 LiquidGlassTheme.iconBadgeSize));
-    final fill = p.isDark
-        ? p.iconTileFill
-        : color.withValues(alpha: 0.12);
-    final border = p.isDark
-        ? p.iconTileBorder
-        : color.withValues(alpha: 0.14);
+    final top = Color.lerp(color, Colors.white, p.isDark ? 0.10 : 0.14)!;
+    final bottom =
+        bottomColor ?? Color.lerp(color, Colors.black, p.isDark ? 0.22 : 0.16)!;
+    final glyphColor = color.computeLuminance() > 0.72
+        ? Colors.black.withValues(alpha: 0.85)
+        : Colors.white;
 
     return Container(
       width: size,
@@ -328,10 +329,25 @@ class LiquidGlassIconBadge extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         borderRadius: radius,
-        color: fill,
-        border: Border.all(color: border, width: 0.5),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [top, bottom],
+        ),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: p.isDark ? 0.18 : 0.42),
+          width: 0.6,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: bottom.withValues(alpha: p.isDark ? 0.28 : 0.24),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+            spreadRadius: -1,
+          ),
+        ],
       ),
-      child: Icon(icon, size: effectiveIconSize, color: color),
+      child: Icon(icon, size: effectiveIconSize, color: glyphColor),
     );
   }
 }
@@ -539,24 +555,24 @@ class LiquidGlassSearchPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = LiquidGlassTheme.paletteOf(context);
     return Container(
-      height: 42,
+      height: 46,
       decoration: BoxDecoration(
         color: p.fieldBg,
-        borderRadius: BorderRadius.circular(21),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: p.cardBorder, width: 0.5),
       ),
       child: Row(
         children: [
           const SizedBox(width: 14),
-          Icon(Icons.search_rounded, size: 20, color: p.secondaryLabel),
-          const SizedBox(width: 8),
+          Icon(Icons.search_rounded, size: 21, color: p.secondaryLabel),
+          const SizedBox(width: 9),
           Expanded(
             child: TextField(
               controller: controller,
               focusNode: focusNode,
               onChanged: onChanged,
               style: TextStyle(
-                fontSize: 15.5,
+                fontSize: 16,
                 color: p.label,
                 height: 1.2,
               ),
@@ -565,10 +581,10 @@ class LiquidGlassSearchPill extends StatelessWidget {
                 border: InputBorder.none,
                 hintText: hint,
                 hintStyle: TextStyle(
-                  fontSize: 15.5,
+                  fontSize: 16,
                   color: p.secondaryLabel,
                 ),
-                contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                contentPadding: const EdgeInsets.symmetric(vertical: 11),
               ),
             ),
           ),

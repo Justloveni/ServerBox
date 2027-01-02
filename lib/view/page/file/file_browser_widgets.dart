@@ -65,15 +65,21 @@ extension _Widgets on _FileBrowserPageState {
     );
 
     if (liquidGlass) {
+      final inTabWorkspace = FileWorkspaceScope.readOf(context) != null;
       return SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+          padding: EdgeInsets.fromLTRB(
+            14,
+            4,
+            14,
+            inTabWorkspace ? LiquidGlassTheme.navBarClearance - 14 : 10,
+          ),
           child: LiquidGlassSurface(
-            height: 46,
-            borderRadius: BorderRadius.circular(23),
+            height: 48,
+            borderRadius: BorderRadius.circular(24),
             blurSigma: 22,
-            padding: const EdgeInsets.symmetric(horizontal: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
             child: row,
           ),
         ),
@@ -1317,44 +1323,56 @@ final class _EmptyDirView extends StatelessWidget {
       return const EmptyMark(icon: Icons.folder_open);
     }
 
+    final liquidGlass = LiquidGlassTheme.isActive(context);
     return Padding(
       padding: const EdgeInsets.all(24),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 340),
+        constraints: BoxConstraints(maxWidth: liquidGlass ? 360 : 340),
         child: CustomPaint(
           painter: _DashedRRectPainter(
             color: hairline,
-            radius: 16,
-            strokeWidth: 1,
+            radius: liquidGlass ? 24 : 16,
+            strokeWidth: 1.2,
             dash: 5,
             gap: 4,
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
+            padding: EdgeInsets.symmetric(
+              horizontal: liquidGlass ? 24 : 22,
+              vertical: liquidGlass ? 30 : 24,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Semantics(
                   label: libL10n.empty,
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: scheme.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      Icons.folder_open_outlined,
-                      size: 22,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
+                  child: liquidGlass
+                      ? const LiquidGlassIconBadge(
+                          icon: Icons.folder_rounded,
+                          color: Color(0xFF38BDF8),
+                          bottomColor: Color(0xFF0284C7),
+                          size: 56,
+                          iconSize: 28,
+                        )
+                      : Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHigh,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.folder_open_outlined,
+                            size: 22,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
                 ),
-                const SizedBox(height: 18),
+                SizedBox(height: liquidGlass ? 22 : 18),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: liquidGlass ? 10 : 8,
+                  runSpacing: liquidGlass ? 10 : 8,
                   alignment: WrapAlignment.center,
                   children: [
                     for (final action in actions) _EmptyActionChip(action),
@@ -1378,13 +1396,14 @@ final class _EmptyActionChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final hairline = Hairline.color(context);
+    final liquidGlass = LiquidGlassTheme.isActive(context);
     return Hover(
       builder: (hovered) => Material(
         color: hovered
             ? scheme.surfaceContainerHigh
             : scheme.surfaceContainerLow,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(liquidGlass ? 14 : 10),
           side: BorderSide(
             color: hovered ? scheme.primary.withValues(alpha: 0.45) : hairline,
             width: Hairline.thickness,
@@ -1394,23 +1413,26 @@ final class _EmptyActionChip extends StatelessWidget {
         child: InkWell(
           onTap: action.onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7.5),
+            padding: EdgeInsets.symmetric(
+              horizontal: liquidGlass ? 15 : 12,
+              vertical: liquidGlass ? 10 : 7.5,
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (action.icon case final icon?) ...[
                   Icon(
                     icon,
-                    size: 15,
+                    size: liquidGlass ? 18 : 15,
                     color: hovered ? scheme.primary : scheme.onSurfaceVariant,
                   ),
-                  const SizedBox(width: 6),
+                  SizedBox(width: liquidGlass ? 7 : 6),
                 ],
                 Text(
                   action.text,
                   style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w500,
+                    fontSize: liquidGlass ? 14.5 : 12.5,
+                    fontWeight: liquidGlass ? FontWeight.w600 : FontWeight.w500,
                     color: hovered ? scheme.onSurface : scheme.onSurfaceVariant,
                   ),
                 ),

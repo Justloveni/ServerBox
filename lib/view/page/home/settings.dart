@@ -58,23 +58,10 @@ extension _HomePageSettings on _HomePageState {
                   _selectIndex,
                   _tabDepthVersion,
                   LiquidGlassNativeTabBar.supported,
-                  LiquidGlassTheme.terminalDarkOverlay,
                 ]),
                 builder: (ctx, _) {
-                  final currentTab = _selectIndex.value >= 0 &&
-                          _selectIndex.value < _tabs.length
-                      ? _tabs[_selectIndex.value]
-                      : null;
-                  // An active dark SSH session owns the bottom interaction
-                  // zone: its session dock and virtual-key row must remain
-                  // reachable, rather than being covered by the app-wide dock.
-                  final terminalOwnsBottomEdge =
-                      !settingsOpen &&
-                      currentTab == AppTab.ssh &&
-                      LiquidGlassTheme.terminalDarkOverlay.value;
                   final showBar = !_isServerFullscreenMode &&
                       !_wantsWindow &&
-                      !terminalOwnsBottomEdge &&
                       (settingsOpen
                           ? settingsAtRoot
                           : _currentTabPageDepth == 0);

@@ -1292,7 +1292,11 @@ class SSHPageState extends ConsumerState<SSHPage>
                   10,
                   4,
                   10,
-                  _media.viewInsets.bottom > 0 ? 6 : 8,
+                  _media.viewInsets.bottom > 0
+                      ? 6
+                      : (!widget.args.notFromTab
+                            ? LiquidGlassTheme.navBarClearance - 14
+                            : 8),
                 ),
                 child: LiquidGlassSurface(
                   borderRadius: BorderRadius.circular(20),

@@ -8,11 +8,11 @@ import 'package:server_box/core/extension/context/locale.dart';
 import 'package:server_box/core/route/spi_route_query.dart';
 import 'package:server_box/data/model/app/tab.dart';
 import 'package:server_box/data/model/route/node.dart';
-import 'package:server_box/data/provider/app/session_requests.dart';
-import 'package:server_box/data/provider/server/monitor_overview.dart';
 import 'package:server_box/data/model/server/server.dart';
+import 'package:server_box/data/provider/app/session_requests.dart';
 import 'package:server_box/data/provider/private_key.dart';
 import 'package:server_box/data/provider/server/all.dart';
+import 'package:server_box/data/provider/server/monitor_overview.dart';
 import 'package:server_box/data/provider/server/single.dart';
 import 'package:server_box/data/provider/snippet.dart';
 import 'package:server_box/view/page/private_key/list.dart';
@@ -349,30 +349,34 @@ class LiquidGlassQuickAssetsCard extends ConsumerWidget {
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
           LiquidGlassSectionHeader(l10n.quickAssets),
-          LiquidGlassGroupedCard(
-            dividerIndent: 64,
+          Row(
             children: [
-              _QuickAssetTile(
-                icon: Icons.vpn_key_rounded,
-                badgeTop: const Color(0xFFF8CA45),
-                badgeBottom: const Color(0xFFE39B16),
-                title: l10n.privateKey,
-                count: '$keyCount',
-                onTap: () => _openKeys(context),
+              Expanded(
+                child: _QuickAssetBentoTile(
+                  icon: Icons.vpn_key_rounded,
+                  badgeTop: const Color(0xFFFBBF24),
+                  badgeBottom: const Color(0xFFF59E0B),
+                  title: l10n.privateKey,
+                  count: '$keyCount',
+                  onTap: () => _openKeys(context),
+                ),
               ),
-              _QuickAssetTile(
-                icon: Icons.code_rounded,
-                badgeTop: const Color(0xFFE76DC3),
-                badgeBottom: const Color(0xFFC23F9B),
-                title: libL10n.snippet,
-                count: '$snippetCount',
-                onTap: () => _openSnippets(context),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _QuickAssetBentoTile(
+                  icon: Icons.code_rounded,
+                  badgeTop: const Color(0xFFF472B6),
+                  badgeBottom: const Color(0xFFEC4899),
+                  title: libL10n.snippet,
+                  count: '$snippetCount',
+                  onTap: () => _openSnippets(context),
+                ),
               ),
             ],
           ),
@@ -382,8 +386,8 @@ class LiquidGlassQuickAssetsCard extends ConsumerWidget {
   }
 }
 
-class _QuickAssetTile extends StatelessWidget {
-  const _QuickAssetTile({
+class _QuickAssetBentoTile extends StatelessWidget {
+  const _QuickAssetBentoTile({
     required this.icon,
     required this.badgeTop,
     required this.badgeBottom,
@@ -402,46 +406,53 @@ class _QuickAssetTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = LiquidGlassTheme.paletteOf(context);
-    return InkWell(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 54),
+    return LiquidGlassCard(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(LiquidGlassTheme.cardRadius),
+        onTap: () {
+          unawaited(HapticFeedback.selectionClick());
+          onTap();
+        },
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: Row(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              LiquidGlassIconBadge(
-                icon: icon,
-                color: badgeTop,
-                bottomColor: badgeBottom,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: LiquidGlassTheme.rowTitleSize,
-                    fontWeight: FontWeight.w400,
-                    letterSpacing: -0.2,
-                    color: p.label,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  LiquidGlassIconBadge(
+                    icon: icon,
+                    color: badgeTop,
+                    bottomColor: badgeBottom,
+                    size: 44,
+                    iconSize: 22,
                   ),
-                ),
+                  Text(
+                    count,
+                    style: TextStyle(
+                      fontSize: 24,
+                      height: 1.05,
+                      fontWeight: FontWeight.w800,
+                      color: p.label,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
               ),
+              const SizedBox(height: 16),
               Text(
-                count,
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 14.5,
-                  color: p.secondaryLabel,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+                  fontSize: 16,
+                  height: 1.2,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.2,
+                  color: p.label,
                 ),
-              ),
-              const SizedBox(width: 6),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 21,
-                color: p.tertiaryLabel,
               ),
             ],
           ),

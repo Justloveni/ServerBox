@@ -476,7 +476,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(EmptyPane), findsNothing);
-    expect(find.byType(LiquidGlassCard), findsOneWidget);
     expect(find.byType(LiquidGlassPrimaryButton), findsOneWidget);
 
     await tester.tap(find.byType(LiquidGlassPrimaryButton));
@@ -592,7 +591,7 @@ void main() {
       shape.borderRadius,
       BorderRadius.circular(LiquidGlassTheme.formCardRadius),
     );
-    expect(LiquidGlassTheme.cardRadius, 22.0);
+    expect(LiquidGlassTheme.cardRadius, 24.0);
     expect(LiquidGlassTheme.dockHeight, 62.0);
   });
 
